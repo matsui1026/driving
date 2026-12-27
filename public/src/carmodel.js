@@ -20,7 +20,7 @@ const DEF = {
     top: [[0.36, 1.02], [0.4, 1.7], [0.7, 1.76], [1.1, 1.73], [1.24, 1.66], [1.58, 1.0]], roof: [0.38, 1.14], bp: [0.34, 0.5], gw: 0.69, rw: 0.6, head: [0.52, 0.72, 0.2, 0.18], tail: [0.62, 0.52, 0.14, 0.16], bed: 1 },
 };
 // 自車だけは alpha=0 で描き、モーションブラーの対象から外す
-const DIRT = `float hy = vL.y, n = fb(vL.xz * 2.6 + vL.y * 3.), m = vn(vL.zy * 17. + vL.x * 5.); float dm = smoothstep(.86, .28, hy + (n - .45) * .62) * .8 + smoothstep(-1.1, -2.1, vL.z + (n - .5) * .8) * smoothstep(1.25, .5, hy) * .55; dm = clamp(dm * (.55 + .7 * m), 0., .92) * fxNoise; float up = smoothstep(.7, .95, vLn.y) * smoothstep(.52, .7, n + .12) * .7 * fxNoise; diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.34, .31, .29), vec3(.74, .77, .82), smoothstep(.35, .75, m * .5 + n * .6)), dm); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .95), up); dirtA = max(dm, up);`;
+const DIRT = `float hy = vL.y, n = fb(vL.xz * 2.6 + vL.y * 3.), m = fb(vec2(vL.z * 7. + vL.x * 6., vL.y * 9. + vL.x * 2.)); float dm = smoothstep(.86, .28, hy + (n - .45) * .62) * .8 + smoothstep(-1.1, -2.1, vL.z + (n - .5) * .8) * smoothstep(1.2, .5, hy) * .32; dm = clamp(dm * (.35 + 1.1 * m), 0., .92) * fxNoise; float up = smoothstep(.7, .95, vLn.y) * smoothstep(.52, .7, n + .12) * .7 * fxNoise; diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.34, .31, .29), vec3(.74, .77, .82), smoothstep(.35, .75, m * .8 + n * .3)), dm); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .95), up); dirtA = max(dm, up);`;
 const dress = (m, masked, dirt) => {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { fxNoise: FX.noise, fxNormal: FX.normal, fxRough: FX.rough, uNm: { value: normalTexture() } });
@@ -38,7 +38,7 @@ const sets = {}; const mats = (k) => (sets[k] ||= {
   glass: dress(new THREE.MeshStandardMaterial({ color: '#0b1016', roughness: 0.08, metalness: 0.4, envMapIntensity: 1.7, side: THREE.DoubleSide }), k, false),
   trim: dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.25 }), k, false),
 });
-const shadowTex = (() => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.filter = 'blur(9px)'; g.fillStyle = '#000'; g.fillRect(14, 16, 36, 96); g.fillRect(14, 16, 36, 96); return new THREE.CanvasTexture(c); })();
+const shadowTex = (() => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.filter = 'blur(9px)'; g.fillStyle = '#000'; g.fillRect(20, 26, 24, 76); g.fillRect(20, 26, 24, 76); return new THREE.CanvasTexture(c); })();
 
 class Strip { // 帯状のスムーズ面
   constructor() { this.P = []; this.I = []; }
@@ -90,7 +90,7 @@ function shape(id, wb) {
     if (d.stripe) extra.box(0.015, 0.09, wb - Ra * 2 - 0.1, s * (W + 0.008), 0.5, 0, d.stripe);
   }
   m.box(W * 1.15, 0.17, 0.08, 0, d.floor + 0.16, nz - 0.01, '#0c0d10'); m.box(W * 1.6, 0.035, 0.22, 0, d.floor + 0.02, nz - 0.03, '#141519'); m.box(W * 1.3, 0.13, 0.08, 0, d.floor + 0.12, -nz + 0.005, '#141519');
-  m.box(0.34, 0.17, 0.02, 0, d.floor + 0.17, nz + 0.04, d.bed ? '#f7d23a' : '#f5f5f0'); m.box(0.34, 0.17, 0.02, 0, d.bed ? 0.4 : tyy - 0.2, -nz - 0.012, d.bed ? '#f7d23a' : '#f5f5f0');
+  m.box(0.34, 0.17, 0.02, 0, d.floor + 0.17, nz + 0.04, d.bed ? '#f7d23a' : '#f5f5f0'); m.box(0.34, 0.17, 0.02, 0, d.bed ? 0.4 : d.rally ? 0.51 : tyy - 0.2, -nz - 0.012, d.bed ? '#f7d23a' : '#f5f5f0');
   if (d.wing === 'duck') extra.box(W * 1.62, 0.035, 0.24, 0, ty + 0.045, -nz + 0.12, '#ffffff', 0, 0.22);
   if (d.wing === 'rally') { extra.box(1.5, 0.045, 0.4, 0, 1.6, -nz + 0.06, '#ffffff', 0, 0.16); extra.box(1.36, 0.035, 0.26, 0, 1.4, -nz + 0.1, '#ffffff', 0, 0.2); for (const s of [1, -1]) { extra.box(0.04, 0.5, 0.5, s * 0.75, 1.46, -nz + 0.1, '#ffffff'); m.box(0.05, 0.56, 0.16, s * 0.5, 1.2, -nz + 0.16, '#141519', 0, -0.25); } }
   if (d.wing === 'gt') { m.box(1.78, 0.03, 0.34, 0, 1.12, -nz + 0.16, '#141519', 0, 0.14); for (const s of [1, -1]) { m.box(0.03, 0.26, 0.2, s * 0.55, 0.98, -nz + 0.2, '#141519'); m.box(0.025, 0.16, 0.38, s * 0.89, 1.12, -nz + 0.16, '#141519'); m.box(0.06, 0.2, 0.55, s * (W - 0.03), 0.62, -0.78, '#0c0d10'); } }
@@ -119,7 +119,7 @@ function wheelGeo(r, w, style) {
 
 export class CarModel {
   constructor(spec, color, { shadow = true, mine = false, no = 0 } = {}) {
-    const { black, glass, trim } = mats(mine);
+    mine = true; const { black, glass, trim } = mats(mine); // 全車をブラー対象外に（並走車までブレると追い越しが見づらい）
     this.spec = spec; const s = shape(spec.id, spec.wb), g = (this.group = new THREE.Group()), b = (this.body = new THREE.Group()); g.add(b); this.L = s.d.L;
     this.paint = dress(new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, metalness: 0.06, clearcoat: 0.9, clearcoatRoughness: 0.1, side: THREE.DoubleSide }), mine, true);
     this.paint2 = dress(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.4, metalness: 0.05 }), mine, true);
@@ -128,9 +128,9 @@ export class CarModel {
     add(s.body, this.paint, true); add(s.under, black, true); add(s.glass, glass, true); add(s.trim, trim); add(s.extra, this.paint2, true); add(s.head, this.head); add(s.tail, this.tail);
     const wg = wheelGeo(spec.r, spec.id === 'mame' ? 0.17 : 0.23, spec.id === 'mame' || spec.id === 'ikazuchi');
     this.wheels = [0, 1, 2, 3].map((i) => { const p = new THREE.Group(), m = new THREE.Mesh(wg, trim); m.castShadow = shadow; if (i % 2) m.rotation.y = Math.PI; p.add(m); p.position.set((i % 2 ? -1 : 1) * (s.d.W - 0.1), spec.r, (i < 2 ? 1 : -1) * spec.wb / 2); g.add(p); p.m = m; return p; });
-    this.ao = new THREE.Mesh(new THREE.PlaneGeometry(s.d.W * 3.4, s.d.L * 1.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); this.ao.position.y = 0.03; g.add(this.ao);
+    this.ao = new THREE.Mesh(new THREE.PlaneGeometry(s.d.W * 4.6, s.d.L * 1.75).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); this.ao.position.y = 0.03; g.add(this.ao);
     this.flame = new THREE.Group(); for (const x of s.d.bed ? [0.3] : [0.46, -0.46]) { const f = new THREE.Mesh(flameGeo, flameMat); f.position.set(x, 0.28, -s.d.L / 2 - 0.03); this.flame.add(f); } b.add(this.flame); this.flame.visible = false;
-    if (no) { const t = plate(no); this.plate = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }); const Q = (w, h, x, y, z, ry, rx = 0) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), this.plate); q.position.set(x, y, z); q.rotation.set(rx, ry, 0, 'YXZ'); b.add(q); }; for (const x of [1, -1]) if (!s.d.bed) Q(0.46, 0.46, x * (s.d.W + 0.02), s.d.belt[2][1] - 0.2, -0.02, x * Math.PI / 2); Q(0.4, 0.4, s.d.rally ? 0 : -0.2, s.d.bed ? 0.76 : 0.79, -s.d.L / 2 - (s.d.bed ? 0.02 : 0.035), Math.PI); }
+    if (no) { const t = plate(no); this.plate = dress(new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }), mine, false); const Q = (w, h, x, y, z, ry, rx = 0) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), this.plate); q.position.set(x, y, z); q.rotation.set(rx, ry, 0, 'YXZ'); b.add(q); }; for (const x of [1, -1]) if (!s.d.bed) Q(0.46, 0.46, x * (s.d.W + 0.02), s.d.belt[2][1] - 0.2, -0.02, x * Math.PI / 2); Q(0.3, 0.3, s.d.rally ? 0.02 : -0.2, s.d.bed ? 0.76 : s.d.rally ? 0.81 : 0.79, -s.d.L / 2 - (s.d.bed ? 0.02 : 0.035), Math.PI); }
     this.setColor(color); this.lights(0, false, false);
   }
   setColor(c) { this.paint.color.set(c); this.paint2.color.set(c); }
@@ -138,6 +138,6 @@ export class CarModel {
   dispose() { this.group.removeFromParent(); this.paint.dispose(); this.paint2.dispose(); this.head.dispose(); this.tail.dispose(); }
 }
 const plates = {}; const plate = (n) => (plates[n] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f3f1ea'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.fillStyle = '#16181c'; g.font = 'italic 900 78px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.fillText(n, 61, 93); g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(110,100,92,${Math.random() * 0.4})`; g.beginPath(); g.arc(Math.random() * 128, 40 + Math.random() * 90, Math.random() * 9, 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })());
-const flameGeo = new THREE.ConeGeometry(0.085, 0.9, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.45);
+const flameGeo = new THREE.ConeGeometry(0.06, 0.55, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.275);
 const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 1.6, 3.2), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
 

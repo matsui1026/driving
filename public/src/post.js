@@ -22,7 +22,7 @@ export class Post {
           ao = pow(clamp(1. - occ / 12. * 1.35, 0., 1.), 1.5); ao = mix(ao, 1., smoothstep(80., 130., -P.z)); }
         if (uVol > .01) { float L = min(length(P), 92.); vec3 d = normalize(P), wd = (uVI * vec4(d, 0.)).xyz; float cs = dot(d, uDirV), ph = (1. - uG * uG) / pow(1. + uG * uG - 2. * uG * cs, 1.5) * .25;
           float st = L / 18.; for (int i = 0; i < 18; i++) { vec3 w = uCamW + wd * st * (float(i) + n); float lit = 1.; if (uShadowOn > .5) { vec4 s = uSM * vec4(w, 1.); vec3 q = s.xyz / s.w; if (all(greaterThan(q, vec3(0.))) && all(lessThan(q, vec3(1.)))) lit = texture(uSh, vec3(q.xy, q.z - .0012)); }
-            vol += lit * st * ph; } vol *= .05; }
+            vol += lit * st * ph; } vol *= .034; }
         gl_FragColor = vec4(ao, vol, -P.z, 1.); }`, { ...cam, uSM: V(null), uRes: V(new THREE.Vector2()), uAo: FX.ao, uVol: FX.vol, uShadowOn: V(0), uSh: V(null), uDirV: V(new THREE.Vector3()), uCamW: V(new THREE.Vector3()), uG: V(0.72), uT: V(0) });
     this.mBlur = pass(`varying vec2 vUv; uniform sampler2D t; uniform vec2 uPx; void main(){ vec4 c = texture2D(t, vUv); vec3 a = vec3(0.); float w = 0.; for (int i = -2; i <= 1; i++) for (int j = -2; j <= 1; j++) { vec4 s = texture2D(t, vUv + (vec2(float(i), float(j)) + .5) * uPx); float k = exp(-abs(s.b - c.b) * 1.2 / (1. + c.b * .06)) + 1e-4; a.r += s.r * k; w += k; a.g += s.g / 16.; } gl_FragColor = vec4(a.r / w, a.g, c.b, 1.); }`, { t: V(null), uPx: V(new THREE.Vector2()) });
     this.mDown = pass(`varying vec2 vUv; uniform sampler2D t; uniform vec2 uPx; uniform float uT; void main(){ vec3 c = vec3(0.); for (int i = 0; i < 4; i++) c += min(texture2D(t, vUv + (vec2(float(i % 2), float(i / 2)) * 2. - 1.) * uPx).rgb, vec3(24.)); c *= .25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * mix(1., smoothstep(uT, uT * 2.2, l), step(.01, uT)), 1.); }`, { t: V(null), uPx: V(new THREE.Vector2()), uT: V(0) });
@@ -35,7 +35,7 @@ export class Post {
         if (uHalf > .5) { vec4 a = texture2D(tA, vUv); c *= mix(vec3(1.), mix(vec3(.12, .16, .3), vec3(1.), a.r), uAo * .82); c += uSunC * a.g * uVol * mix(1., .1, uNight); }
         c += texture2D(tB, vUv).rgb * .14 * uGrade; c *= uExp;
         vec3 raw = c / (1. + c * .32), g = aces(c * 1.12); // 切った状態は素のトーンカーブ
-        float l = dot(g, vec3(.2126, .7152, .0722)); g = mix(vec3(l), g, 1.16); g += (vec3(-.018, .004, .05) * (1. - smoothstep(0., .5, l)) + vec3(.045, .012, -.04) * smoothstep(.35, .95, l)) * mix(1., .5, uNight); g = mix(g, g * g * (3. - 2. * g), .3);
+        float l = dot(g, vec3(.2126, .7152, .0722)); g = mix(vec3(l), g, 1.05); g += (vec3(-.012, .006, .03) * (1. - smoothstep(0., .5, l)) + vec3(.03, .016, -.036) * smoothstep(.35, .95, l)) * mix(1., .5, uNight); g = mix(g, g * g * (3. - 2. * g), .3);
         vec2 q = vUv - .5; g *= 1. - dot(q, q) * .62; c = mix(clamp(raw, 0., 1.), clamp(g, 0., 1.), uGrade); c += uHit * vec3(.25);
         c = mix(c * 12.92, 1.055 * pow(max(c, vec3(.0031308)), vec3(1. / 2.4)) - .055, step(.0031308, c)); c += (n - .5) * (1. / 255. + .018 * uGrade); gl_FragColor = vec4(c, 1.); }`,
     { ...cam, tC: V(null), tA: V(null), tB: V(null), uAo: FX.ao, uVol: FX.vol, uBlur: FX.blur, uGrade: FX.grade, uSunC: env.U.uSun, uExp: V(1), uNight: env.U.uNight, uT: V(0), uHalf: V(0), uBlurK: V(0), uHit: V(0), uRes: V(new THREE.Vector2()) });

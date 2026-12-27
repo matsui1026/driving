@@ -19,7 +19,8 @@ export function buildTerrain(track) {
     let w = 0, y = 0;
     for (const p of pts) { const dd = (p.x - x) ** 2 + (p.z - z) ** 2 + 60, k = 1 / (dd * Math.sqrt(dd)); w += k; y += k * p.y; }
     y /= w;
-    const ridge = 1 - Math.abs(fbm(x * 0.0042 + 3, z * 0.0042, 5)) * 1.7, rough = fbm(x * 0.012 + 7, z * 0.012, 5) * 34 * smooth(16, 120, d);
+    const ridge = 1 - Math.abs(fbm(x * 0.0042 + 3, z * 0.0042, 5)) * 1.7, rough = fbm(x * 0.012 + 7, z * 0.012, 5) * 34 * smooth(16, 120, d)
+      + (0.55 - Math.abs(fbm(x * 0.0125 + 21, z * 0.0125 + 5, 4)) * 2.4) * 46 * smooth(70, 230, d) + (0.5 - Math.abs(fbm(x * 0.034, z * 0.034 + 80, 3)) * 2.2) * 15 * smooth(50, 170, d);
     let h = track.inside(x, z) ? y + rough + clamp((d - 30) * 0.32, 0, 34) * smooth(14, 110, d)
       : y + rough + Math.pow(Math.max(0, d - 22), 1.08) * lerp(0.28, 0.62, clamp(ridge, 0, 1)) * smooth(20, 260, d);
     const l = lake(x, z); h = lerp(h, ICE_Y - 2.5, smooth(26, -14, l)); if (l > -6) h = Math.max(h, lerp(-2.5, 0.9, smooth(-6, 10, l)));
@@ -29,7 +30,7 @@ export function buildTerrain(track) {
       if (track.at(r.i).type === 'bridge') h = Math.min(h, lerp(r.y - 1.6, h, smooth(3, 24, e)));
       else h = e < 5.5 ? r.y - 0.45 : lerp(r.y - 0.45, h, smooth(5.5, 34, e));
     }
-    H[id] = h > 230 ? 230 + (h - 230) * 0.42 : h;
+    H[id] = h > 230 ? 230 + (h - 230) * 0.5 : h;
   }
   const grid = (x, z) => {
     const fx = clamp((x + HALF) / CELL, 0, CELLS - 1e-4), fz = clamp((z + HALF) / CELL, 0, CELLS - 1e-4);

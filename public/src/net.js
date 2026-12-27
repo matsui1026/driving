@@ -77,7 +77,7 @@ async function rtcTransport(code, cb) {
   if (typeof RTCPeerConnection === 'undefined') return null;
   if (!globalThis.Peer) { try { await loadScript('./vendor/peerjs.min.js'); } catch { return null; } }
   const qs = new URLSearchParams(location.search).get('peer'), opt = { debug: 0 }; if (qs) { const [host, port] = qs.split(':'); Object.assign(opt, { host, port: +port || 443, path: '/', secure: location.protocol === 'https:' }); }
-  const hostId = 'yunagi-drive-v1-' + (code || 'lobby'), conns = new Map(), MAX = 11; let me, host, stop = false, link, timer;
+  const hostId = 'setsurei-rally-v1-' + (code || 'lobby'), conns = new Map(), MAX = 11; let me, host, stop = false, link, timer;
   const wire = (c) => {
     c.on('open', () => { if (conns.size >= MAX) return c.close(); conns.set(c.peer, c); });
     c.on('data', (d) => cb.msg(c.peer, d)); const bye = () => { if (conns.get(c.peer) === c) { conns.delete(c.peer); cb.leave(c.peer); } }; c.on('close', bye); c.on('error', bye);
@@ -105,7 +105,7 @@ async function rtcTransport(code, cb) {
 }
 
 function localTransport(code, cb) {
-  const id = Math.random().toString(36).slice(2), ch = new BroadcastChannel('yunagi-' + (code || 'lobby')); ch.onmessage = (e) => (e.data.x ? cb.leave(e.data.x) : cb.msg(e.data.i, e.data.d));
+  const id = Math.random().toString(36).slice(2), ch = new BroadcastChannel('setsurei-' + (code || 'lobby')); ch.onmessage = (e) => (e.data.x ? cb.leave(e.data.x) : cb.msg(e.data.i, e.data.d));
   const bye = () => ch.postMessage({ x: id }); addEventListener('pagehide', bye); cb.status('on');
   return { name: 'local', rate: 20, send: (d) => ch.postMessage({ i: id, d }), stop: () => { bye(); ch.close(); removeEventListener('pagehide', bye); } };
 }

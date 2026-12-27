@@ -9,11 +9,11 @@ const G = 9.81;
 /** 車種ごとの性格。power は W、grip は摩擦係数の倍率 */
 export const CARS = [
   { id: 'kita', name: '北風', en: 'KITAKAZE', kind: '4WD ラリー', desc: '箱型の車体に大きな翼。雪道の基準になる一台。', mass: 1180, wb: 2.5, tw: 1.54, h: 0.54, r: 0.33,
-    power: 265e3, fmax: 11200, top: 61, gripF: 1.02, gripR: 1.0, rear: 0.6, off: 1.12, drift: 0.95, spring: 0.92, travel: 0.2, stats: [4, 4, 4, 5], colors: ['#e2561b', '#f1efe8', '#1f56b8', '#1d2026', '#d8a520'] },
+    power: 265e3, fmax: 11200, top: 61, gripF: 1.02, gripR: 1.0, rear: 0.6, off: 1.12, drift: 0.95, spring: 0.92, travel: 0.2, stats: [4, 4, 4, 5], colors: ['#dd5f1e', '#f1efe8', '#1f56b8', '#1d2026', '#d8a520'] },
   { id: 'shimo', name: '霜', en: 'SHIMO', kind: 'FR クーペ', desc: '後ろから曲げる。流している時間がいちばん長い。', mass: 1140, wb: 2.52, tw: 1.5, h: 0.51, r: 0.32,
     power: 245e3, fmax: 9600, top: 61, gripF: 1.02, gripR: 0.97, rear: 1, off: 0.9, drift: 1.08, spring: 0.98, travel: 0.17, stats: [4, 3, 5, 3], colors: ['#f1efe8', '#b3262a', '#1f56b8', '#2f7d6b', '#1d2026'] },
   { id: 'mame', name: '豆', en: 'MAME', kind: '軽トラック', desc: '荷台は空。だからよく滑る。', mass: 760, wb: 2.0, tw: 1.34, h: 0.56, r: 0.28,
-    power: 112e3, fmax: 6300, top: 49, gripF: 1.02, gripR: 0.95, rear: 0.7, off: 1.05, drift: 1.2, spring: 1.05, travel: 0.17, stats: [2, 3, 5, 5], colors: ['#f1efe8', '#7fc4d8', '#d8a520', '#7b9a63', '#e2561b'] },
+    power: 112e3, fmax: 6300, top: 49, gripF: 1.02, gripR: 0.95, rear: 0.7, off: 1.05, drift: 1.2, spring: 1.05, travel: 0.17, stats: [2, 3, 5, 5], colors: ['#f1efe8', '#7fc4d8', '#d8a520', '#7b9a63', '#dd5f1e'] },
   { id: 'ikazuchi', name: '雷', en: 'IKAZUCHI', kind: 'ミッドシップ', desc: '湖畔の直線で他を置き去りにする。', mass: 1290, wb: 2.6, tw: 1.62, h: 0.48, r: 0.34,
     power: 400e3, fmax: 13000, top: 70, gripF: 1.07, gripR: 1.07, rear: 0.65, off: 0.8, drift: 0.82, spring: 1.12, travel: 0.14, stats: [5, 5, 2, 2], colors: ['#d8a520', '#1d2026', '#b3262a', '#f1efe8', '#5a49c4'] },
 ];

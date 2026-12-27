@@ -48,7 +48,7 @@ export async function buildScenery(scene, world, env, progress = async () => {})
       const m = new THREE.Mesh(g, M.ground); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
     }
     // 遠景の山並み（同じ雪・岩シェーダー）
-    const A = 150, B = 13, P = [], I = []; for (let b = 0; b <= B; b++) for (let a = 0; a <= A; a++) { const an = a / A * Math.PI * 2, r = 1080 + b * 175 + b * b * 7, x = Math.cos(an) * r, z = Math.sin(an) * r, t = b / B, rd = 1 - Math.abs(fbm(x * 0.0017 + 9, z * 0.0017, 5)) * 2.1; P.push(x, lerp(40, 330, smooth(0, 0.5, t)) + Math.max(0, rd) ** 1.6 * 780 * smooth(0.05, 0.55, t) - smooth(0.86, 1, t) * 420, z); if (a < A && b < B) { const k = b * (A + 1) + a; I.push(k, k + 1, k + A + 1, k + 1, k + A + 2, k + A + 1); } }
+    const A = 420, B = 34, P = [], I = []; for (let b = 0; b <= B; b++) for (let a = 0; a <= A; a++) { const an = a / A * Math.PI * 2, r = 1080 + b * 62 + b * b * 1.6, x = Math.cos(an) * r, z = Math.sin(an) * r, t = b / B, rd = 1 - Math.abs(fbm(x * 0.0017 + 9, z * 0.0017, 4)) * 1.75 - Math.abs(fbm(x * 0.0075, z * 0.0075 + 4, 3)) * 0.13; P.push(x, lerp(40, 330, smooth(0, 0.5, t)) + Math.max(0, rd) ** 1.5 * 700 * smooth(0.05, 0.55, t) - smooth(0.86, 1, t) * 420, z); if (a < A && b < B) { const k = b * (A + 1) + a; I.push(k, k + 1, k + A + 1, k + 1, k + A + 2, k + A + 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const nn = g.attributes.normal; for (let b = 0; b <= B; b++) { const i = b * (A + 1), j = i + A; for (const k of ['X', 'Y', 'Z']) { const v = (nn['get' + k](i) + nn['get' + k](j)) / 2; nn['set' + k](i, v); nn['set' + k](j, v); } }
     scene.add(new THREE.Mesh(g, M.ground));
   }
@@ -123,7 +123,7 @@ export async function buildScenery(scene, world, env, progress = async () => {})
   // ---------- 湖（平面反射） ----------
   await progress(0.88, '湖を凍らせています');
   {
-    const g = new THREE.PlaneGeometry(1240, 1120).rotateX(-Math.PI / 2).translate(520, 0, 420), ice = new THREE.Mesh(g, M.ice); ice.position.y = ICE_Y; ice.receiveShadow = true; scene.add(ice);
+    const g = new THREE.PlaneGeometry(1660, 1260).rotateX(-Math.PI / 2).translate(350, 0, 320), ice = new THREE.Mesh(g, M.ice); ice.position.y = ICE_Y; ice.receiveShadow = true; scene.add(ice);
     const rt = new THREE.WebGLRenderTarget(512, 288, { type: THREE.HalfFloatType, samples: 0 }), vc = new THREE.PerspectiveCamera(), pl = new THREE.Plane(), q = new THREE.Vector4(), cp = new THREE.Vector4(), bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1), up = new THREE.Vector3(), tg = new THREE.Vector3(), d = new THREE.Vector3(); M.refl.value = rt.texture;
     out.reflectNear = (p) => smooth(260, 120, lake(p.x, p.z)) * smooth(95, 60, p.y);
     out.renderReflection = (renderer, cam, hide) => {

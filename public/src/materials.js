@@ -49,8 +49,9 @@ export function snowMaterials(env) {
   // 斜面: 急な所は岩肌が出る
   const ground = patch(new THREE.MeshStandardMaterial({ color: '#e9edf0', roughness: 1 }), env, {
     color: `${SNOWCOL} float st = 1. - vWn.y, rk = smoothstep(.27, .42, st + (fb(vWp.xz * .09) - .45) * .28 + (vn(vec2(vWp.x + vWp.z, vWp.y * 2.2) * .4) - .5) * .12);
-      vec3 rc = mix(vec3(.13, .125, .135), vec3(.31, .28, .265), fb(vec2(vWp.x + vWp.z * .6, vWp.y * 1.6) * .22)); rk *= fxNoise; snowA = 1. - rk; diffuseColor.rgb = mix(diffuseColor.rgb, mix(s, rc, rk), fxNoise);`,
-    rough: 'roughnessFactor = mix(1., mix(.62, .84 - .14 * vn(vWp.xz * .8), snowA), fxRough);', normal: BUMP, light: SSS });
+      vec3 rc = mix(vec3(.085, .088, .1), vec3(.235, .222, .22), fb(vec2(vWp.x + vWp.z * .6, vWp.y * 1.6) * .22) * .55 + fb(vec2(vWp.x - vWp.z * .5, vWp.y * 3.1 + vWp.x * .3) * .035) * .7 - .08); rc = mix(rc, vec3(.33, .315, .31), smoothstep(.56, .7, fb(vec2((vWp.x + vWp.z) * .018, vWp.y * .11 + vWp.x * .01))) * .6); rk *= 1. - .75 * smoothstep(.56, .66, fb(vec2(vWp.x * .02 + 3., vWp.z * .02 + vWp.y * .07))); rk *= fxNoise; snowA = 1. - rk; diffuseColor.rgb = mix(diffuseColor.rgb, mix(s, rc, rk), fxNoise);`,
+    rough: 'roughnessFactor = mix(1., mix(.72, .84 - .14 * vn(vWp.xz * .8), snowA), fxRough);', normal: `${BUMP}
+ { vec2 r1 = texture2D(uNm, vec2(vWp.x + vWp.z, vWp.y * 1.3) * .0065).rg - .5, r2 = texture2D(uNm, vec2(vWp.x - vWp.z, vWp.y * 1.7) * .023 + .4).rg - .5; vec2 r = (r1 * 1.7 + r2 * 1.1) * (1. - snowA * .72); normal = normalize(normal - (viewMatrix * vec4(r.x, r.y * .8, r.x * .4 - r.y, 0.)).xyz * fxNormal); }`, light: SSS });
   // 道: 轍・圧雪・泥・氷
   const road = new THREE.MeshStandardMaterial({ color: '#e4e8ec', roughness: 1 }); road.userData.head = 'varying vec4 vR; float rutH(float d, float s, float w){ float m = (vn(vec2(s * .035, w)) - .5) * 1.7; float a = exp(-pow((abs(d - m) - .82) * 3.1, 2.)), q = (vn(vec2(s * .027, w + 9.)) - .5) * 2.4, b = exp(-pow((abs(d - q + 2.) - .82) * 3.6, 2.)) * .6, c = exp(-pow((abs(d - q - 2.2) - .82) * 3.6, 2.)) * .55; return clamp(a + b + c, 0., 1.); }';
   patch(road, env, { vHead: 'attribute vec4 rd; varying vec4 vR;', vMain: 'vR = rd;',
@@ -71,15 +72,15 @@ export function snowMaterials(env) {
       #ifdef USE_INSTANCING
       { vec3 o = instanceMatrix[3].xyz; float b = max(position.y - 1.5, 0.); transformed.x += sin(uTime * 1.2 + o.x * .13 + o.z * .09) * b * .006; transformed.z += cos(uTime * .9 + o.z * .12) * b * .005; }
       #endif`,
-    color: `float n = vn(vWp.xz * 1.9 + vWp.y * 2.3), q = vn(vWp.xz * .11 + 40.); float sn = smoothstep(.42, .72, vSn * (.75 + q * .5) + (n - .5) * .75) * step(.001, vSn); snowA = sn * fxNoise * .8; diffuseColor.rgb *= mix(1., .72 + .5 * n, fxNoise); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .96), sn * fxNoise);`,
+    color: `vec2 tp = vec2(vWp.x + vWp.z * .37, vWp.z - vWp.x * .37); float n = vn(tp * 2.6 + vWp.y * 1.9) * .4 + vn(tp * 8.3 - vWp.y * 3.3) * .35 + vn(tp * 15. + vWp.y * 5.) * .25, q = vn(vWp.xz * .11 + 40.); float sn = smoothstep(.36, .74, vSn * (.72 + q * .5) + (n - .5) * 1.05) * step(.001, vSn); snowA = sn * fxNoise * .8; diffuseColor.rgb *= mix(1., .72 + .5 * n, fxNoise); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .96), sn * fxNoise);`,
     rough: 'roughnessFactor = mix(1., .82, fxRough);', light: `vec3 L = (viewMatrix * vec4(uDir, 0.)).xyz, Vv = normalize(vViewPosition); float bk = pow(max(dot(-Vv, L), 0.), 4.); outgoingLight += fxSss * bk * uSunC * (diffuseColor.rgb * .9) * mix(1., .1, uNight);` }); tree.userData.head = 'varying float vSn;';
   // 湖の氷: 平面反射 + 雪の吹きだまり + ひび
   const refl = { value: null }, reflM = { value: new THREE.Matrix4() }, reflOn = { value: 0 };
   const ice = new THREE.MeshStandardMaterial({ color: '#b9ccd6', roughness: 1 }); ice.userData.head = 'uniform sampler2D uRefl; uniform mat4 uReflM; uniform float uReflOn; float crack(vec2 p){ float a = abs(vn(p) - .5), b = abs(vn(p * 2.3 + 8.) - .5); return smoothstep(.022, .0, a) + smoothstep(.016, .0, b) * .6; }';
   patch(ice, env, { extra: { uRefl: refl, uReflM: reflM, uReflOn: reflOn },
-    color: `float n = fb(vWp.xz * .035 + 4.), m = fb(vWp.xz * .3); float sn = smoothstep(.44, .6, n + (m - .45) * .55); snowA = mix(1., sn, fxNoise); wetA = 1. - sn; vec3 k = mix(vec3(.055, .115, .15), vec3(.14, .25, .3), m) + crack(vWp.xz * .11 + n * 2.) * vec3(.3, .4, .45) * .6; diffuseColor.rgb = mix(diffuseColor.rgb, mix(k, vec3(.84, .88, .94), sn), fxNoise);`,
+    color: `float n = fb(vWp.xz * .035 + 4.), m = fb(vWp.xz * .3); float sn = smoothstep(.5, .66, n + (m - .45) * .5); snowA = mix(1., sn, fxNoise); wetA = 1. - sn; vec3 k = mix(vec3(.055, .115, .15), vec3(.14, .25, .3), m) + crack(vWp.xz * .11 + n * 2.) * vec3(.3, .4, .45) * .6; diffuseColor.rgb = mix(diffuseColor.rgb, mix(k, vec3(.84, .88, .94), sn), fxNoise);`,
     rough: 'roughnessFactor = mix(1., mix(.12, .85, snowA), fxRough);', normal: BUMP.replace('t1 * .9 * snowA', 't1 * (.05 + .8 * snowA)').replace('(1. - wetA * .8)', '(1. - wetA * .93)'),
     light: `${SSS} { vec4 c = uReflM * vec4(vWp, 1.); vec2 u = c.xy / c.w; vec2 w = (texture2D(uNm, vWp.xz * .09).rg - .5) * .035 + (texture2D(uNm, vWp.zx * .5).rg - .5) * .012; u += w; vec3 q = vec3(0.); float bl = .0016 + .004 * m0; for (int i = 0; i < 5; i++) { float fi = float(i) - 2.; q += texture2D(uRefl, u + vec2(fi * bl * .5, fi * bl * 1.6)).rgb; } q *= .2;
-      float fr = .1 + .9 * pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 3.2); outgoingLight = mix(outgoingLight, q, clamp(fr * 1.15, 0., .93) * (1. - snowA * .94) * fxRefl * uReflOn); }`.replace('m0', 'vn(vWp.xz * .4)') });
+      float fr = .16 + .84 * pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 2.6); outgoingLight = mix(outgoingLight, q, clamp(fr * 1.15, 0., .93) * (1. - snowA * .94) * fxRefl * uReflOn); }`.replace('m0', 'vn(vWp.xz * .4)') });
   return { ground, road, rock, tree, ice, refl, reflM, reflOn };
 }

@@ -37,6 +37,11 @@ svg{display:block}
 #labels span{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;font-size:14px;text-shadow:0 1px 6px #101a33;will-change:transform}#labels em{font-style:normal;display:block;text-align:center;font-size:26px;line-height:1}
 
 
+/* フリー走行の地図 */
+#map{display:none;position:absolute;left:32px;top:142px;width:190px;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(20,30,55,.55));pointer-events:none}
+.roam:not(.title):not(.paused):not(.clean) #map{display:block}
+#map .ice{fill:rgba(255,255,255,.22)}#map .crs{stroke:#fff;stroke-width:34}#map .trl{stroke:#fff;stroke-width:22;stroke-dasharray:1 46}#map .me{fill:var(--pole);stroke:#fff;stroke-width:26}
+
 /* 紙の道案内書。メニュー・停車中・技術パネルで共通 */
 .sheet{background:var(--snow);color:var(--ink);border:2px solid var(--ink)}
 .go{background:var(--pole);color:#fff;min-height:54px;padding:0 20px;font-size:18px;text-align:left;width:100%}
@@ -110,7 +115,7 @@ body.touch #fps{bottom:auto;top:max(96px,calc(env(safe-area-inset-top) + 80px))}
 .lb{width:max-content;max-width:100%}.lb .logo{display:block;font:400 clamp(42px,12cqw,84px)/1 var(--poster);padding:0 16px 10px 20px}.lb span{display:block;padding:12px 20px 0;font-weight:700;font-size:15px;min-height:36px}
 
 @container (max-width:760px) and (min-height:521px){
- .pos b,.spd b{font-size:46px}.bar{width:96px}.pos{left:18px}.spd{right:18px}#fx{top:92px;right:10px}
+ .pos b,.spd b{font-size:46px}.bar{width:96px}.pos{left:18px}.spd{right:18px}#fx{top:92px;right:10px}#map{left:16px;top:124px;width:106px}
 }
 @container (min-width:761px) or (max-height:520px){
  #menu{grid-template:auto auto 1fr auto/min(440px,47cqw) minmax(0,1fr);padding:max(28px,env(safe-area-inset-top)) max(4cqw,20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(4cqw,20px,env(safe-area-inset-left))}
@@ -122,6 +127,7 @@ body.touch #fps{bottom:auto;top:max(96px,calc(env(safe-area-inset-top) + 80px))}
  #load{display:block;padding:0}#lmap{position:absolute;right:3cqw;top:5cqh;width:auto;height:90cqh;max-width:60cqw;padding:0}.lb{position:absolute;left:0;bottom:max(6cqh,24px)}.lb .logo,.lb span{padding-left:max(4cqw,20px)}.lb .logo{font-size:clamp(38px,6.2cqw,92px)}
 }
 @container (max-height:520px){
+ #map{width:118px;top:122px;left:28px}
  #menu{padding-top:14px;padding-bottom:12px}.rb{min-height:47px;grid-template-columns:66px 1fr}.rb:first-child{min-height:58px}.tl{height:36px;width:42px}.rb:first-child .tl{height:44px;width:50px}.rb:first-child b{font-size:21px}.tx b{font-size:15px}.tx small{font-size:12px}#netp{gap:8px;padding:10px}input:not([type=range]):not([type=checkbox]){height:42px}.go{min-height:46px}
  #pause{align-items:start}#touch #tGas{height:104px}#touch #tBrake{height:58px}#touch #tHand{bottom:calc(var(--b) + 68px)}#touch #tBoost{bottom:calc(var(--b) + 114px)}#tSteer{height:84px;border-radius:42px}#tSteer i{top:10px;width:64px;height:64px}
 }

@@ -32,7 +32,7 @@ export class Vehicle {
     this.input = { steer: 0, gas: 0, brake: 0, hand: 0, boost: 0 };
     this.steer = 0; this.steerAngle = 0; this.gear = 1; this.rpm = 0.15; this.shift = 0; this.boost = 0.5; this.boosting = false;
     this.beta = 0; this.drift = 0; this.speed = 0; this.fwd = 0; this.air = 0; this.road = -1; this.roadD = 0; this.s = 0;
-    this.events = []; this.lv = [0, 0]; this.path = 0; this.draft = 0; this.reverse = false; this.surf = 0; this.upside = 0; this.frozen = false; this.axes();
+    this.events = []; this.lv = [0, 0]; this.path = 0; this.draft = 0; this.reverse = false; this.surf = 0; this.upside = 0; this.frozen = false; this.roam = false; this.axes();
   }
   axes() {
     const [x, y, z, w] = this.q;
@@ -47,6 +47,8 @@ export class Vehicle {
     for (const w of this.wheels) { w.comp = w.last = 0.06; }
     this.axes(); this.prev = { p: [...this.p], q: [...this.q] };
   }
+  /** 裏返り・横倒しのまま動けなくなったら、その場で起こす */
+  upright() { if (this.upside < 1.4) return false; this.place(this.p[0], this.world.terrain.height(this.p[0], this.p[2], this.p[1] + 1, this.road), this.p[2], Math.atan2(this.Z[0], this.Z[2])); return true; }
   placeOnTrack(s, off = 0) {
     const o = this.world.track.pose(s, off);
     this.place(o.x, o.y, o.z, o.yaw, Math.atan(o.pitch)); this.road = o.i; this.roadD = off; this.roadHW = o.q.hw; this.s = o.q.s;
@@ -101,6 +103,7 @@ export class Vehicle {
       if (this.shift > 0) drive *= 0.35;
     }
     this.shift = Math.max(0, this.shift - dt);
+    const off = this.roam && this.surf !== SURF.ROAD; // フリー走行のコース外: 深雪でも失速せず、4輪で掻いて登る
     const gf = av / spec.top;
     if (!this.reverse) {
       if (this.gear < 6 && gf > GEARS[this.gear] * 0.98 && this.shift <= 0 && grounded > 1) { this.gear++; this.shift = 0.13; this.events.push({ t: 'shift' }); }
@@ -140,16 +143,16 @@ export class Vehicle {
       const fl = 1 / Math.hypot(fx, fy, fz); fx *= fl; fy *= fl; fz *= fl;
       const sx = ny * fz - nz * fy, sy = nz * fx - nx * fz, sz = nx * fy - ny * fx; // 左
       const lon = ux * fx + uy * fy + uz * fz, lat = ux * sx + uy * sy + uz * sz;
-      let mu = MU[surf] * (surf === SURF.ROAD ? 1 : surf === SURF.ICE ? 0.5 + spec.off * 0.5 : spec.off) * (o.front ? spec.gripF : spec.gripR);
+      let mu = MU[surf] * (off && surf !== SURF.ICE ? 1.3 / spec.off : 1) * (surf === SURF.ROAD ? 1 : surf === SURF.ICE ? 0.5 + spec.off * 0.5 : spec.off) * (o.front ? spec.gripF : spec.gripR);
       const hand = !o.front && input.hand > 0.3;
       if (hand) mu *= 0.62;
       if (!o.front) mu *= 1 - 0.1 * D;
       const cap = mu * N;
       // 縦力
-      const share = o.front ? (1 - spec.rear) / 2 : spec.rear / 2;
+      const rear = off ? 0.5 : spec.rear, share = o.front ? (1 - rear) / 2 : rear / 2;
       let Fx = drive * share * (hand ? 0.35 : 1);
       const hold = Math.abs(lon) * m / 4 / dt * 0.6;
-      const bf = brake * m * 11 * (o.front ? 0.3 : 0.2) + (hand ? m * 2.0 : 0) + DRAG[surf] * m * 0.25 / spec.off + (gas < 0.05 ? m * 0.16 : m * 0.02);
+      const bf = brake * m * 11 * (o.front ? 0.3 : 0.2) + (hand ? m * 2.0 : 0) + DRAG[surf] * (this.roam ? 0.4 : 1) * m * 0.25 / spec.off + (gas < 0.05 ? m * 0.16 : m * 0.02);
       Fx -= Math.sign(lon) * Math.min(bf, hold);
       Fx = clamp(Fx, -cap, cap);
       // 横力（ピークのあと緩やかに落ちる特性）
@@ -249,9 +252,10 @@ export class Vehicle {
     for (let i = -1; i <= 1; i++) {
       const x = p[0] + Z[0] * L * i, z = p[2] + Z[2] * L * i;
       for (const c of world.terrain.collidersNear(x, z)) {
-        if (p[1] < c.y0 || p[1] - 0.3 > c.y1) continue;
+        if (c.down || p[1] < c.y0 || p[1] - 0.3 > c.y1) continue;
         if (c.r !== undefined) {
           const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), pen = R + c.r - d;
+          if (pen > 0 && this.roam && c.tree?.s < 0.95 && this.speed > 6) { c.down = true; this.events.push({ t: 'tree', c, x: c.x, z: c.z, y: p[1] }); this.v[0] *= 0.94; this.v[2] *= 0.94; continue; } // 細い木は倒して進む
           if (pen > 0 && d > 1e-4) this.bump(dx / d, dz / d, pen, x - dx / d * R, z - dz / d * R);
         } else {
           const dx = x - c.x, dz = z - c.z, lx = dx * c.c - dz * c.s, lz = dx * c.s + dz * c.c;
@@ -271,6 +275,7 @@ export class Vehicle {
         const q = tr.at(r.i), sd = r.d >= 0 ? 1 : -1, wall = sd > 0 ? q.wallL : q.wallR;
         if (!wall || p[1] > r.y + (wall === 2 ? 2.2 : 2.9) || p[1] < r.y - 1.5) continue;
         const pen = Math.abs(r.d) + R - (r.hw + (wall === 2 ? 0.75 : 0.95)); if (pen <= 0 || pen > 3) continue;
+        if (wall === 1 && this.roam) { this.bank = Math.max(this.bank, Math.min(1, pen)); continue; } // 雪壁を突き破る
         const nx = -q.lx * sd, nz = -q.lz * sd;
         if (wall === 2) this.bump(nx, nz, pen, x - nx * R, z - nz * R, 0.08, 0.07, 0, 0, 1, 'rail');
         else { this.bump(nx, nz, pen * 0.35, x - nx * R, z - nz * R, 0, 0.05, 0, 0, clamp(0.1 + pen * 0.55, 0, 1), 'bank'); const k = 1 - Math.min(0.012, pen * 0.006); this.v[0] *= k; this.v[2] *= k; this.bank = Math.max(this.bank || 0, Math.min(1, pen * 1.4)); }

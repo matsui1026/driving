@@ -25,6 +25,8 @@
     <div id="fps"></div>
   </section>
 
+  <svg id="map" viewBox="-1010 -920 2020 1920" aria-hidden="true"></svg>
+
   <section id="menu">
     <header class="brand"><h1>雪嶺ラリー</h1><i class="stripe"></i></header>
     <div class="opts"><button id="sTime"></button><button id="sQ"></button></div>
@@ -37,7 +39,7 @@
       <nav id="nav">
         <button id="bRace" class="rb"><span class="cell"><svg class="tl" viewBox="0 0 64 56" aria-hidden="true"><path d="M32 50V37c0-9-15-7-15-17 0-7 6-9 15-9"/><path class="a" d="M31 4l11 7-11 7z"/><path class="g" d="M46 48V22M52 48V22"/><circle cx="32" cy="50" r="4"/></svg></span><span class="tx"><b>レース</b><small>1周5km。前の3台を抜く</small></span></button>
         <button id="bNet" class="rb"><span class="cell"><svg class="tl" viewBox="0 0 64 56" aria-hidden="true"><path d="M14 50V40c0-10 18-8 18-20v-6M50 50V40c0-10-18-8-18-20"/><path class="a" d="M25 15l7-12 7 12z"/><circle cx="14" cy="50" r="4"/><circle cx="50" cy="50" r="4"/></svg></span><span class="tx"><b>友だちと走る</b><small>同じ合言葉で合流</small></span></button>
-        <button id="bFree" class="rb"><span class="cell"><svg class="tl" viewBox="0 0 64 56" aria-hidden="true"><path d="M12 50V30C12 8 52 6 52 26c0 17-29 17-29 3 0-9 15-10 15-1"/><path class="a" d="M31 28h14l-7 11z"/><circle cx="12" cy="50" r="4"/></svg></span><span class="tx"><b>ひとりで流す</b><small>凍った湖にも降りられる</small></span></button>
+        <button id="bFree" class="rb"><span class="cell"><svg class="tl" viewBox="0 0 64 56" aria-hidden="true"><path d="M12 50V30C12 8 52 6 52 26c0 17-29 17-29 3 0-9 15-10 15-1"/><path class="a" d="M31 28h14l-7 11z"/><circle cx="12" cy="50" r="4"/></svg></span><span class="tx"><b>ひとりで流す</b><small>雪壁を破って山へも湖へも</small></span></button>
         <button id="bDemo" class="rb"><span class="cell"><svg class="tl" viewBox="0 0 64 56" aria-hidden="true"><path d="M8 50h10V40h10V30h10V20h8"/><path class="a" d="M45 12l13 8-13 8z"/><circle cx="8" cy="50" r="4"/></svg></span><span class="tx"><b>12ステップ・デモ</b><small>描画技術を1つずつ重ねる</small></span></button>
       </nav>
       <div id="netp" hidden>
@@ -53,7 +55,7 @@
   <section id="pause" hidden><div class="sheet">
     <h2>停車中</h2>
     <button id="pGo" class="go">走行に戻る</button>
-    <nav><button id="pRe">最初からやり直す</button><button id="pRaceNet" hidden>全員でレースを始める</button><button id="pFx">描画技術を切り替える</button><button id="pTitle">タイトルへ戻る</button></nav>
+    <nav><button id="pRe">最初からやり直す</button><button id="pRoad" hidden>近くの道に戻る</button><button id="pRaceNet" hidden>全員でレースを始める</button><button id="pFx">描画技術を切り替える</button><button id="pTitle">タイトルへ戻る</button></nav>
     <div class="vol"><label for="vFx">効果音</label><input id="vFx" type="range" min="0" max="1" step="0.05"><label for="vMu">音楽</label><input id="vMu" type="range" min="0" max="1" step="0.05"></div>
     <dl class="keys"><dt>W A S D / 矢印</dt><dd>運転</dd><dt>Space</dt><dd>サイドブレーキ</dd><dt>Shift</dt><dd>ブースト</dd><dt>R</dt><dd>道に戻る（長押しでやり直し）</dd><dt>C</dt><dd>カメラ</dd><dt>T</dt><dd>描画技術パネル</dd><dt>H</dt><dd>表示を隠す（録画用）</dd><dt>V</dt><dd>縦画面 9:16</dd><dt>M</dt><dd>消音</dd></dl>
   </div></section>

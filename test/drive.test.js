@@ -12,7 +12,7 @@ test('道路は地形に埋もれず、勾配と曲率が走行可能な範囲�
   for (const q of track.S) {
     for (const o of [-1, 0, 1]) { const x = q.x + q.lx * o * q.hw, z = q.z + q.lz * o * q.hw; assert.ok(terrain.grid(x, z) < terrain.height(x, z, q.y + 1, q.i)); }
     assert.ok(Math.abs(1 / q.k) > 25);
-    assert.ok(Math.abs(track.at(q.i + 1).y - q.y) / track.ds < 0.14);
+    assert.ok(Math.abs(track.at(q.i + 1).y - q.y) / track.ds < 0.22);
   }
 });
 test('同じシードから常に同じ島ができる（通信対戦の前提）', () => {
@@ -41,8 +41,17 @@ test('乱暴な入力でも破綻しない', () => {
     assert.ok(finite(car)); assert.ok(car.speed < 110); assert.ok(car.p[1] > -40);
   }
 });
-test('ジャンプ台で飛び、車輪から着地する', () => {
-  const r = terrain.ramps[0], car = new Vehicle(CARS[0], world);
-  car.place(r.x - r.s * 25, r.y, r.z - r.c * 25, r.yaw); car.v = [r.s * 24, 0, r.c * 24]; car.input.gas = 1;
-  let air = 0; run(car, 3, () => { air = Math.max(air, car.air); }); assert.ok(air > 0.4, `air ${air}`); assert.ok(car.Y[1] > 0.7);
+test('雪壁にもたれても止まらず、道の近くに留まる', () => {
+  for (const spec of CARS) {
+    const car = new Vehicle(spec, world); car.placeOnTrack(700); const o = track.pose(700); car.v = [Math.sin(o.yaw) * 30, 0, Math.cos(o.yaw) * 30]; let far = 0;
+    run(car, 3, () => { car.input = { steer: 0.35, gas: 1, brake: 0, hand: 0, boost: 0 }; far = Math.max(far, Math.abs(car.roadD) - car.roadHW); });
+    assert.ok(car.speed > 5, `${spec.id} speed ${car.speed}`); assert.ok(far < 6, `${spec.id} far ${far}`);
+  }
+});
+test('クレストで車が浮き、車輪から着地する', () => {
+  const car = new Vehicle(CARS[0], world), ap = new Autopilot(car); car.placeOnTrack(1700); const o = track.pose(1700); car.v = [Math.sin(o.yaw) * 45, 0, Math.cos(o.yaw) * 45]; let air = 0;
+  run(car, 7, () => { ap.update(DT); air = Math.max(air, car.air); }); assert.ok(air > 0.35, `air ${air}`); assert.ok(car.Y[1] > 0.7);
+});
+test('湖の氷上へ出られて、道より滑る', () => {
+  const o = track.S.find((q) => q.type === 'shore' && q.x > 0), x = o.x - o.lx * 60, z = o.z - o.lz * 60; terrain.height(x, z); assert.equal(terrain.height.surf, 2); assert.equal(o.wallR, 0);
 });

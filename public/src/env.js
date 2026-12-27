@@ -1,125 +1,83 @@
-// 空・光・霧・海。時間帯プリセットをまとめて切り替える。
+// 空・太陽・霧・環境マップ。時間帯プリセットをまとめて切り替える。
 import * as THREE from 'three';
-import { SIZE } from './terrain.js';
+import { FX } from './effects.js';
 
 const c = (h) => new THREE.Color(h);
 export const TIMES = {
-  asa: { label: '朝', az: 0.7, el: 0.62, top: '#2f7fd0', mid: '#8fc6ea', hor: '#dcebee', sun: '#fff1d6', sunI: 3.1, hemiS: '#bfe0ff', hemiG: '#7f8f5c', hemiI: 1.35, fog: '#c3dbe6', dens: 0.00062, glow: 3, seaD: '#0f5f86', seaS: '#4fc0b8', cloud: '#ffffff', cloudAmt: 0.55, exp: 1.0, night: 0, bloom: 0.12 },
-  yunagi: { label: '夕凪', az: 0.28, el: 0.17, top: '#3c5fa8', mid: '#f0a487', hor: '#ffd9a0', sun: '#ffb56b', sunI: 3.6, hemiS: '#a9b6e6', hemiG: '#a07a5c', hemiI: 1.25, fog: '#e2b3a0', dens: 0.00078, glow: 9, seaD: '#22567f', seaS: '#5fa9a4', cloud: '#ffb193', cloudAmt: 0.75, exp: 1.02, night: 0.12, bloom: 0.26 },
-  yoru: { label: '夜', az: 0.45, el: 0.55, top: '#070d26', mid: '#142a55', hor: '#34548a', sun: '#a9c4ff', sunI: 0.75, hemiS: '#5470b0', hemiG: '#27304a', hemiI: 0.75, fog: '#1b2f55', dens: 0.00095, glow: 1, seaD: '#0a2242', seaS: '#1c5a70', cloud: '#2c4478', cloudAmt: 0.45, exp: 1.12, night: 1, bloom: 0.55 },
+  dusk: { label: '夕暮れ', az: -0.95, el: 0.2, top: '#2c4a86', mid: '#8d8fb4', hor: '#ffb98a', sun: '#ff9a55', sunI: 5.2, hemi: '#7d98d8', ground: '#8a84a0', hemiI: 0.55, envI: 0.62, fog: '#a79fb8', dens: 0.00135, glow: 9, cloud: '#ff9f86', cloudAmt: 0.62, night: 0, exp: 0.92 },
+  day: { label: '快晴', az: 0.8, el: 0.5, top: '#2468b8', mid: '#7fb2df', hor: '#d9e8f0', sun: '#fff0d8', sunI: 4.4, hemi: '#a8c8f4', ground: '#b9c3cf', hemiI: 0.55, envI: 0.6, fog: '#bcd0e2', dens: 0.00105, glow: 2, cloud: '#ffffff', cloudAmt: 0.42, night: 0, exp: 0.78 },
+  night: { label: 'オーロラ', az: -0.6, el: 0.6, top: '#040a1c', mid: '#0c1c3a', hor: '#25406a', sun: '#a4c2ff', sunI: 0.95, hemi: '#4a6ab0', ground: '#2c3b60', hemiI: 0.42, envI: 0.75, fog: '#16294a', dens: 0.0015, glow: 1, cloud: '#1b2f55', cloudAmt: 0.3, night: 1, exp: 1.35 },
 };
+const FLAT = { bg: c('#b9c6cf'), sun: c('#ffffff'), sunI: 1.6, hemi: c('#dfe6ea'), ground: c('#b8bfc4'), hemiI: 2.1 };
 
 // 太陽方向でにじむ霧。three の Fog の near/far を「濃度」「方位＋にじみ量」として使う。
-THREE.ShaderChunk.fog_pars_vertex = `#ifdef USE_FOG
- varying vec3 vFogV;
-#endif`;
-THREE.ShaderChunk.fog_vertex = `#ifdef USE_FOG
- vFogV = mvPosition.xyz;
-#endif`;
-THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
- uniform vec3 fogColor; varying vec3 vFogV; uniform float fogNear; uniform float fogFar;
-#endif`;
+THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogV;\n#endif';
+THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogV = mvPosition.xyz;\n#endif';
+THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; varying vec3 vFogV; uniform float fogNear; uniform float fogFar;\n#endif';
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
- { float fd = length(vFogV); float fg = floor(fogFar / 10.0), fa = fogFar - fg * 10.0;
-   vec3 fs = (viewMatrix * vec4(normalize(vec3(sin(fa), 0.12, cos(fa))), 0.0)).xyz;
-   float g = pow(max(dot(vFogV / max(fd, .001), fs), 0.0), 5.0) * fg * 0.1;
-   vec3 fc = mix(fogColor, vec3(1.25, .74, .38), g * .62);
-   float ff = 1.0 - exp(-pow(fd * fogNear, 1.25)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, clamp(ff, 0.0, 1.0)); }
+ { float fd = length(vFogV), fg = floor(fogFar / 10.0), fa = fogFar - fg * 10.0;
+   vec3 fs = (viewMatrix * vec4(normalize(vec3(sin(fa), 0.16, cos(fa))), 0.0)).xyz;
+   float g = pow(max(dot(vFogV / max(fd, .001), fs), 0.0), 6.0) * fg * 0.1;
+   vec3 fc = mix(fogColor, vec3(1.5, .78, .42), g * .7);
+   gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, clamp(1.0 - exp(-pow(fd * fogNear, 1.35)), 0.0, 1.0)); }
 #endif`;
 
 export const NOISE = `
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
- return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
 float fb(vec2 p){ return vn(p)*.5 + vn(p*2.03+7.1)*.25 + vn(p*4.1+3.7)*.125 + vn(p*8.3)*.0625; }`;
-const SKY = `uniform vec3 uTop, uMid, uHor, uSun, uCloud; uniform vec3 uDir; uniform float uNight, uCloudAmt, uTime;
+const SKY = `uniform vec3 uTop, uMid, uHor, uSun, uCloud, uFlat, uDir; uniform float uNight, uCloudAmt, uTime, uSky;
 ${NOISE}
-vec3 skyBase(vec3 d){ float h = max(d.y, 0.0); vec3 k = mix(uHor, uMid, smoothstep(0.0, 0.16, h)); k = mix(k, uTop, smoothstep(0.08, 0.62, h));
- float s = max(dot(d, uDir), 0.0); return k + uSun * (pow(s, 6.0) * .16 + pow(s, 60.0) * .3) * (1.0 - uNight * .8); }`;
+vec3 skyBase(vec3 d){ float h = max(d.y, 0.); float s = max(dot(d, uDir), 0.); vec2 a = normalize(d.xz + 1e-4), b = normalize(uDir.xz); float side = dot(a, b) * .5 + .5;
+ vec3 hor = mix(mix(uMid, uHor, .25), uHor, pow(side, 1.6)); vec3 k = mix(hor, uMid, smoothstep(0., .2, h)); k = mix(k, uTop, smoothstep(.1, .7, h));
+ return k + uSun * (pow(s, 5.) * .22 + pow(s, 48.) * .7) * (1. - uNight * .85); }
+vec3 aurora(vec3 d){ if (d.y < .06) return vec3(0.); vec3 a = vec3(0.); vec2 q = d.xz / (d.y + .22);
+ for (int i = 0; i < 3; i++) { float f = float(i); float w = q.y * (.55 + f * .2) + sin(q.x * .8 + uTime * .1 + f * 2.) * .7 + (fb(q * .8 + uTime * .02 + f * 5.) - .5) * 2.; float b = exp(-pow((fract(w * .35 + f * .33) - .5) * 5.5, 2.)); float r = .55 + .45 * vn(vec2(q.x * 9. + w * 2., uTime * .5 + f)); a += mix(vec3(.08, .95, .5), vec3(.45, .2, .9), smoothstep(.2, .85, d.y + f * .12)) * b * r * .42; }
+ return a * smoothstep(.06, .28, d.y); }`;
 
-export function createEnv(scene, renderer, world) {
-  const U = { uTop: { value: c('#fff') }, uMid: { value: c('#fff') }, uHor: { value: c('#fff') }, uSun: { value: c('#fff') }, uCloud: { value: c('#fff') }, uDir: { value: new THREE.Vector3() },
-    uNight: { value: 0 }, uCloudAmt: { value: 0.5 }, uTime: { value: 0 }, uSeaD: { value: c('#fff') }, uSeaS: { value: c('#fff') } };
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(2600, 32, 20), new THREE.ShaderMaterial({
+export function createEnv(scene, renderer) {
+  const v = (h) => ({ value: c(h) });
+  const U = { uTop: v('#fff'), uMid: v('#fff'), uHor: v('#fff'), uSun: v('#fff'), uCloud: v('#fff'), uFlat: { value: FLAT.bg }, uDir: { value: new THREE.Vector3(0, 1, 0) }, uNight: { value: 0 }, uCloudAmt: { value: 0.5 }, uTime: { value: 0 }, uSky: FX.sky };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(4200, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: U,
-    vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
+    vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 vD; ${SKY}
     void main(){ vec3 d = normalize(vD); vec3 k = skyBase(d); float s = dot(d, uDir);
-      if (d.y > 0.0) {
-        vec2 q = d.xz / (d.y + .13); float w = uTime * .004;
-        float n = fb(q * vec2(.9, 1.7) + w) + .5 * fb(q * vec2(2.4, 5.0) - w * 1.5 + 9.);
-        float m = smoothstep(1.02 - uCloudAmt * .55, 1.18 - uCloudAmt * .3, n + .12) * smoothstep(0.015, .16, d.y);
-        vec3 cl = mix(uCloud, uSun, clamp(pow(max(s, 0.), 4.) * .9, 0., 1.)) * (.82 + .35 * vn(q * 3.));
-        k = mix(k, cl, m * .82);
-        vec2 g = floor(vec2(atan(d.x, d.z) * 170., d.y * 210.)); float st = step(.9965, h21(g)) * uNight * (1. - m) * smoothstep(.05, .3, d.y);
-        k += st * (.6 + .6 * sin(uTime * 2. + h21(g + 3.) * 40.));
+      if (d.y > 0.) {
+        vec2 q = d.xz / (d.y + .16); float w = uTime * .004, n = fb(q * vec2(.8, 1.5) + w) + .5 * fb(q * vec2(2.2, 4.6) - w * 1.5 + 9.);
+        float m = smoothstep(1.02 - uCloudAmt * .55, 1.18 - uCloudAmt * .3, n + .12) * smoothstep(.015, .16, d.y);
+        vec3 cl = mix(uCloud, uSun * 1.2, clamp(pow(max(s, 0.), 4.), 0., 1.)) * (.75 + .4 * vn(q * 3.)); k = mix(k, cl, m * .8);
+        if (uNight > .5) { k += aurora(d); vec2 g = floor(vec2(atan(d.x, d.z) * 170., d.y * 210.)); k += step(.9962, h21(g)) * (1. - m) * smoothstep(.05, .3, d.y) * (.7 + .5 * sin(uTime * 2. + h21(g + 3.) * 40.)); }
       }
-      float disc = smoothstep(.99935, .9996, s); k = mix(k, uSun * mix(5.0, 1.6, uNight), disc * step(0., d.y));
-      gl_FragColor = vec4(k, 1.); }`,
+      k = mix(k, uSun * mix(16., 2.4, uNight), smoothstep(.99955, .99978, s) * step(0., d.y));
+      gl_FragColor = vec4(mix(uFlat, k, uSky), 1.); }`,
   }));
-  sky.frustumCulled = false; sky.renderOrder = 10; scene.add(sky); // 不透明物の後に描いて塗りを節約
+  sky.frustumCulled = false; sky.renderOrder = 10; scene.add(sky);   // 不透明物の後に描いて塗りを節約
 
-  const { H, V } = world.terrain, enc = new Uint8Array(V * V);
-  for (let i = 0; i < H.length; i++) enc[i] = Math.max(0, Math.min(255, (H[i] + 12) / 18 * 255));
-  const depth = new THREE.DataTexture(enc, V, V, THREE.RedFormat); depth.minFilter = depth.magFilter = THREE.LinearFilter; depth.unpackAlignment = 1; depth.needsUpdate = true;
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(6400, 6400, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    fog: true, uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), U, { uH: { value: depth } }),
-    vertexShader: `varying vec3 vW; #include <fog_pars_vertex>
-      void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition; #include <fog_vertex> }`.replace(/; #include/g, ';\n#include').replace('<fog_vertex> }', '<fog_vertex>\n}'),
-    fragmentShader: `varying vec3 vW; uniform sampler2D uH; uniform vec3 uSeaD, uSeaS;
-      #include <fog_pars_fragment>
-      ${SKY}
-      vec2 gr(vec2 p, float t){ float e = .12; float a = fb(p + t), b = fb(p + vec2(e, 0) + t), d = fb(p + vec2(0, e) + t); return vec2(a - b, a - d) / e; }
-      void main(){
-        vec3 v = normalize(vW - cameraPosition); float dist = length(vW - cameraPosition), far = exp(-dist * .0022);
-        vec2 n2 = gr(vW.xz * .11, uTime * .11) * .22 + gr(vW.zx * .45, -uTime * .3) * .11 * far; n2 *= .28 + .72 * far;
-        vec3 n = normalize(vec3(n2.x, 1., n2.y)); vec3 r = reflect(v, n); r.y = abs(r.y) + .01;
-        float fr = .03 + .97 * pow(1. - max(dot(-v, n), 0.), 4.2);
-        vec2 uv = (vW.xz + ${(SIZE / 2).toFixed(1)}) / ${SIZE.toFixed(1)}; float h = -12.;
-        if (uv.x > .001 && uv.x < .999 && uv.y > .001 && uv.y < .999) h = texture2D(uH, uv).r * 18. - 12.;
-        float sh = smoothstep(-7., -.2, h);
-        vec3 k = mix(uSeaD, uSeaS, sh * .85) * (1. - uNight * .35);
-        k = mix(k, skyBase(normalize(r)), fr * .88);
-        float g = pow(max(dot(normalize(r), uDir), 0.), 420.) * 7. + pow(max(dot(normalize(r), uDir), 0.), 40.) * .5; k += uSun * g * mix(1., .35, uNight);
-        float wv = sin((h * 2.6 + uTime * .9) + fb(vW.xz * .16) * 5.); float fo = smoothstep(.55, .98, wv) * smoothstep(-2.4, -.3, h) + smoothstep(-.55, -.05, h);
-        k = mix(k, vec3(1.) * mix(.95, .3, uNight), clamp(fo * (.45 + .7 * vn(vW.xz * 2.4 + uTime * .3)), 0., .85));
-        gl_FragColor = vec4(k, 1.);
-        #include <fog_fragment>
-      }`,
-  }));
-  sea.position.y = 0; scene.add(sea);
+  const sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 2.4;
+  const sc = sun.shadow.camera, R = 78; sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = 520; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.22; scene.add(sun, sun.target);
+  const hemi = new THREE.HemisphereLight('#fff', '#888', 1); scene.add(hemi); scene.fog = new THREE.Fog('#fff', 0.001, 0);
 
-  const sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  const sc = sun.shadow.camera; sc.left = sc.bottom = -75; sc.right = sc.top = 75; sc.near = 1; sc.far = 420; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.35; sun.shadow.intensity = 0.86;
-  scene.add(sun, sun.target);
-  const hemi = new THREE.HemisphereLight('#fff', '#888', 1); scene.add(hemi);
-  scene.fog = new THREE.Fog('#fff', 0.001, 0);
-
-  // 車体の映り込み用に空だけの環境マップを焼く
-  const pm = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene();
-  const envSky = new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: U,
+  // 夕空をそのまま HDR 環境マップへ焼く（外部 HDRI の代わり）
+  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene();
+  es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...U, uSky: { value: 1 } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 vD; ${SKY} void main(){ vec3 d = normalize(vD); vec3 k = skyBase(vec3(d.x, abs(d.y), d.z)); float n = fb(vec2(atan(d.x, d.z) * 4., 1.)); float ridge = .05 + n * .2;
-      k = mix(k, uMid * vec3(.17,.2,.18), smoothstep(ridge, ridge - .05, d.y)); k *= d.y < -.02 ? .55 : 1.; k += uSun * pow(max(dot(d, uDir), 0.), 200.) * 6.; gl_FragColor = vec4(k, 1.); }` }));
-  envScene.add(envSky); let rt = null;
-  const env = {
-    U, sun, hemi, sea, sky, time: 'yunagi', night: 0, onChange: [],
+    fragmentShader: `varying vec3 vD; ${SKY} void main(){ vec3 d = normalize(vD); vec3 k = skyBase(vec3(d.x, abs(d.y), d.z)); if (uNight > .5) k += aurora(vec3(d.x, abs(d.y), d.z)); float ridge = .04 + fb(vec2(atan(d.x, d.z) * 3., 1.)) * .3;
+      k = mix(k, uMid * .32, smoothstep(ridge, ridge - .06, d.y) * step(0., d.y)); if (d.y < 0.) k = mix(uMid, vec3(.8, .85, 1.) * uMid, .5) * .75; k += uSun * pow(max(dot(d, uDir), 0.), 160.) * 9. * (1. - uNight * .8); gl_FragColor = vec4(k, 1.); }` })));
+  let rt = null; const T0 = new THREE.Color(), env = {
+    U, sun, hemi, time: 'dusk', T: TIMES.dusk, onChange: [], R,
     set(name) {
-      const t = TIMES[name] || TIMES.yunagi; env.time = TIMES[name] ? name : 'yunagi'; env.T = t; env.night = t.night;
-      U.uTop.value.set(t.top); U.uMid.value.set(t.mid); U.uHor.value.set(t.hor); U.uSun.value.set(t.sun); U.uCloud.value.set(t.cloud); U.uSeaD.value.set(t.seaD); U.uSeaS.value.set(t.seaS);
-      U.uNight.value = t.night >= 1 ? 1 : 0; U.uCloudAmt.value = t.cloudAmt;
+      const t = (env.T = TIMES[name] || TIMES.dusk); env.time = TIMES[name] ? name : 'dusk';
+      U.uTop.value.set(t.top); U.uMid.value.set(t.mid); U.uHor.value.set(t.hor); U.uSun.value.set(t.sun); U.uCloud.value.set(t.cloud); U.uNight.value = t.night; U.uCloudAmt.value = t.cloudAmt;
       U.uDir.value.set(Math.sin(t.az) * Math.cos(t.el), Math.sin(t.el), Math.cos(t.az) * Math.cos(t.el));
-      sun.color.set(t.sun); sun.intensity = t.sunI; hemi.color.set(t.hemiS); hemi.groundColor.set(t.hemiG); hemi.intensity = t.hemiI;
-      scene.fog.color.set(t.fog); scene.fog.near = t.dens; scene.fog.far = t.az + 10 * t.glow; renderer.toneMappingExposure = t.exp;
-      const old = rt; rt = pm.fromScene(envScene, 0.02); scene.environment = rt.texture; scene.environmentIntensity = t.night >= 1 ? 0.7 : 0.55; old?.dispose();
-      env.onChange.forEach((f) => f(t));
+      const old = rt; rt = pm.fromScene(es, 0.015); scene.environment = rt.texture; old?.dispose(); env.onChange.forEach((f) => f(t));
     },
     update(dt, focus) {
-      U.uTime.value += dt;
+      U.uTime.value += dt; const t = env.T, k = FX.sky.value;
+      sun.color.copy(FLAT.sun).lerp(T0.set(t.sun), k); sun.intensity = FLAT.sunI + (t.sunI - FLAT.sunI) * k; hemi.color.copy(FLAT.hemi).lerp(T0.set(t.hemi), k); hemi.groundColor.copy(FLAT.ground).lerp(T0.set(t.ground), k); hemi.intensity = FLAT.hemiI + (t.hemiI - FLAT.hemiI) * k;
+      scene.environmentIntensity = t.envI * k; scene.fog.color.copy(FLAT.bg).lerp(T0.set(t.fog), k); scene.fog.near = 0.0008 + (t.dens - 0.0008) * k; scene.fog.far = ((t.az + 6.2832) % 6.2832) + 10 * Math.round(t.glow * k); sun.shadow.intensity = FX.shadow.value * 0.97;
       // 影のちらつき防止にテクセル単位で追従
-      const g = 150 / sun.shadow.mapSize.x * 4, x = Math.round(focus.x / g) * g, y = Math.round(focus.y / g) * g, z = Math.round(focus.z / g) * g;
-      sun.target.position.set(x, y, z); sun.position.copy(U.uDir.value).multiplyScalar(210).add(sun.target.position);
-      sea.position.x = Math.round(focus.x / 50) * 50; sea.position.z = Math.round(focus.z / 50) * 50;
+      const g = 2 * R / sun.shadow.mapSize.x * 6, r = (a) => Math.round(a / g) * g; sun.target.position.set(r(focus.x), r(focus.y), r(focus.z)); sun.position.copy(U.uDir.value).multiplyScalar(260).add(sun.target.position);
     },
   };
   return env;

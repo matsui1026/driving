@@ -8,17 +8,17 @@ const G = 9.81;
 
 /** 車種ごとの性格。power は W、grip は摩擦係数の倍率 */
 export const CARS = [
-  { id: 'nagi', name: '凪', en: 'NAGI', kind: 'FRスポーツ', desc: '素直に流れる、峠のための一台。', mass: 1180, wb: 2.52, tw: 1.5, h: 0.5, r: 0.32,
-    power: 235e3, fmax: 9800, top: 62, gripF: 1.0, gripR: 0.985, rear: 1, off: 0.8, drift: 1.0, spring: 1, travel: 0.15, stats: [4, 4, 5, 2], colors: ['#e8482f', '#f4f1ea', '#1f3f8f', '#f2b632', '#22252b'] },
-  { id: 'ushio', name: '潮', en: 'USHIO', kind: '4WDラリー', desc: '砂も草も道にする。踏めば前へ出る。', mass: 1260, wb: 2.5, tw: 1.54, h: 0.54, r: 0.34,
-    power: 230e3, fmax: 11600, top: 59, gripF: 1.03, gripR: 1.05, rear: 0.6, off: 1.12, drift: 0.85, spring: 0.92, travel: 0.2, stats: [4, 5, 3, 5], colors: ['#1d5fd0', '#f4f1ea', '#0f7a5a', '#e8482f', '#2a2d33'] },
+  { id: 'kita', name: '北風', en: 'KITAKAZE', kind: '4WD ラリー', desc: '箱型の車体に大きな翼。雪道の基準になる一台。', mass: 1180, wb: 2.5, tw: 1.54, h: 0.54, r: 0.33,
+    power: 265e3, fmax: 11200, top: 61, gripF: 1.02, gripR: 1.0, rear: 0.6, off: 1.12, drift: 0.95, spring: 0.92, travel: 0.2, stats: [4, 4, 4, 5], colors: ['#e2561b', '#f1efe8', '#1f56b8', '#1d2026', '#d8a520'] },
+  { id: 'shimo', name: '霜', en: 'SHIMO', kind: 'FR クーペ', desc: '後ろから曲げる。流している時間がいちばん長い。', mass: 1140, wb: 2.52, tw: 1.5, h: 0.51, r: 0.32,
+    power: 245e3, fmax: 9600, top: 61, gripF: 1.02, gripR: 0.97, rear: 1, off: 0.9, drift: 1.08, spring: 0.98, travel: 0.17, stats: [4, 3, 5, 3], colors: ['#f1efe8', '#b3262a', '#1f56b8', '#2f7d6b', '#1d2026'] },
   { id: 'mame', name: '豆', en: 'MAME', kind: '軽トラック', desc: '荷台は空。だからよく滑る。', mass: 760, wb: 2.0, tw: 1.34, h: 0.56, r: 0.28,
-    power: 98e3, fmax: 6200, top: 46, gripF: 1.0, gripR: 0.93, rear: 1, off: 0.95, drift: 1.2, spring: 1.05, travel: 0.17, stats: [2, 3, 5, 4], colors: ['#f4f1ea', '#7fc4d8', '#f2b632', '#86a86b', '#e8482f'] },
-  { id: 'ikazuchi', name: '雷', en: 'IKAZUCHI', kind: 'ミッドシップ', desc: '大橋の直線はこの車のもの。', mass: 1320, wb: 2.64, tw: 1.62, h: 0.44, r: 0.34,
-    power: 400e3, fmax: 13200, top: 75, gripF: 1.1, gripR: 1.12, rear: 1, off: 0.6, drift: 0.8, spring: 1.25, travel: 0.11, stats: [5, 5, 2, 1], colors: ['#f2b632', '#22252b', '#e8482f', '#f4f1ea', '#6a4bd1'] },
+    power: 112e3, fmax: 6300, top: 49, gripF: 1.02, gripR: 0.95, rear: 0.7, off: 1.05, drift: 1.2, spring: 1.05, travel: 0.17, stats: [2, 3, 5, 5], colors: ['#f1efe8', '#7fc4d8', '#d8a520', '#7b9a63', '#e2561b'] },
+  { id: 'ikazuchi', name: '雷', en: 'IKAZUCHI', kind: 'ミッドシップ', desc: '湖畔の直線で他を置き去りにする。', mass: 1290, wb: 2.6, tw: 1.62, h: 0.48, r: 0.34,
+    power: 400e3, fmax: 13000, top: 70, gripF: 1.07, gripR: 1.07, rear: 0.65, off: 0.8, drift: 0.82, spring: 1.12, travel: 0.14, stats: [5, 5, 2, 2], colors: ['#d8a520', '#1d2026', '#b3262a', '#f1efe8', '#5a49c4'] },
 ];
 const GEARS = [0, 0.19, 0.34, 0.5, 0.67, 0.84, 1.08];
-const MU = [1.3, 0.86, 0.72, 0.95, 1.24], DRAG = [0, 0.9, 1.5, 0.45, 0];
+const MU = [1.17, 0.82, 0.5, 0.86], DRAG = [0, 1.5, 0, 1.1]; // 圧雪路・深雪・氷・雪壁
 
 export class Vehicle {
   constructor(spec, world) {
@@ -49,7 +49,7 @@ export class Vehicle {
   }
   placeOnTrack(s, off = 0) {
     const o = this.world.track.pose(s, off);
-    this.place(o.x, o.y, o.z, o.yaw, Math.atan(o.pitch)); this.road = o.i;
+    this.place(o.x, o.y, o.z, o.yaw, Math.atan(o.pitch)); this.road = o.i; this.roadD = off; this.roadHW = o.q.hw; this.s = o.q.s;
   }
   force(fx, fy, fz, rx, ry, rz) {
     const F = this.F, T = this.T;
@@ -140,7 +140,7 @@ export class Vehicle {
       const fl = 1 / Math.hypot(fx, fy, fz); fx *= fl; fy *= fl; fz *= fl;
       const sx = ny * fz - nz * fy, sy = nz * fx - nx * fz, sz = nx * fy - ny * fx; // 左
       const lon = ux * fx + uy * fy + uz * fz, lat = ux * sx + uy * sy + uz * sz;
-      let mu = MU[surf] * (surf === 0 || surf === 4 ? 1 : spec.off) * (o.front ? spec.gripF : spec.gripR);
+      let mu = MU[surf] * (surf === SURF.ROAD ? 1 : surf === SURF.ICE ? 0.5 + spec.off * 0.5 : spec.off) * (o.front ? spec.gripF : spec.gripR);
       const hand = !o.front && input.hand > 0.3;
       if (hand) mu *= 0.62;
       if (!o.front) mu *= 1 - 0.1 * D;
@@ -181,7 +181,7 @@ export class Vehicle {
         const amt = Math.min(1, Math.abs(Math.sin(beta)) * 1.9) * D * on, dir = -Math.sign(beta), into = clamp(this.steer * dir, 0, 1);
         const vx = v[0] / sp, vz = v[2] / sp, cf = m * amt * (1.6 + 3.4 * into) * dir;
         this.force(vz * cf, 0, -vx * cf, 0, 0, 0);
-        const th = m * amt * ((gas > 0.2 ? 5.2 * gas : 0) * smooth(29, 13, sp) - 3.4 * smooth(20, 34, sp) - (gas < 0.1 ? 1.5 : 0));
+        const th = m * amt * ((gas > 0.2 ? 5.2 * gas : 0) * smooth(29, 13, sp) - 6 * smooth(19, 35, sp) - (gas < 0.1 ? 1.5 : 0));
         this.force(vx * th, 0, vz * th, 0, 0, 0);
       }
     } else {
@@ -244,6 +244,7 @@ export class Vehicle {
     return imp;
   }
   collide() {
+    this.bank = 0;
     const { p, Z, spec, world } = this, tr = world.track, R = spec.tw / 2 + 0.14, L = spec.wb / 2 + 0.72 - R;
     for (let i = -1; i <= 1; i++) {
       const x = p[0] + Z[0] * L * i, z = p[2] + Z[2] * L * i;
@@ -264,14 +265,15 @@ export class Vehicle {
           this.bump(nx, nz, pen, x - nx * R, z - nz * R);
         }
       }
-      // ガードレール
+      // 雪壁（柔らかく押し返す）と橋の欄干（硬い）
       if (this.road >= 0 && Math.abs(this.roadD) < 9) {
-        const r = tr.nearest(x, z, this.road, this._r || (this._r = {}));
-        if (!r) continue;
-        const q = tr.at(r.i), sd = r.d >= 0 ? 1 : -1;
-        if (!(sd > 0 ? q.railL : q.railR) || p[1] > r.y + 2.2 || p[1] < r.y - 1.5) continue;
-        const pen = Math.abs(r.d) + R - (r.hw + 0.75);
-        if (pen > 0 && pen < 2.6) { const nx = -q.lx * sd, nz = -q.lz * sd; this.bump(nx, nz, pen, x - nx * R, z - nz * R, 0.08, 0.07, 0, 0, 1, 'rail'); }
+        const r = tr.nearest(x, z, this.road, this._r || (this._r = {})); if (!r) continue;
+        const q = tr.at(r.i), sd = r.d >= 0 ? 1 : -1, wall = sd > 0 ? q.wallL : q.wallR;
+        if (!wall || p[1] > r.y + (wall === 2 ? 2.2 : 2.9) || p[1] < r.y - 1.5) continue;
+        const pen = Math.abs(r.d) + R - (r.hw + (wall === 2 ? 0.75 : 0.95)); if (pen <= 0 || pen > 3) continue;
+        const nx = -q.lx * sd, nz = -q.lz * sd;
+        if (wall === 2) this.bump(nx, nz, pen, x - nx * R, z - nz * R, 0.08, 0.07, 0, 0, 1, 'rail');
+        else { this.bump(nx, nz, pen * 0.35, x - nx * R, z - nz * R, 0, 0.05, 0, 0, clamp(0.1 + pen * 0.55, 0, 1), 'bank'); const k = 1 - Math.min(0.012, pen * 0.006); this.v[0] *= k; this.v[2] *= k; this.bank = Math.max(this.bank || 0, Math.min(1, pen * 1.4)); }
       }
     }
   }
@@ -296,7 +298,7 @@ export class Autopilot {
     const lx = dx * car.X[0] + dz * car.X[2], lz = dx * car.Z[0] + dz * car.Z[2];
     inp.steer = clamp(Math.atan2(lx, lz) * (2.1 + 14 / v) - car.beta * 0.6, -1, 1);
     let vmax = 99; const a = 10.2 * skill * (car.spec.gripF + 0.02);
-    for (let k = 2; k < 60; k += 3) { const q = tr.at(i0 + k), vc = Math.sqrt(a / Math.max(Math.abs(q.k), 0.0012)); vmax = Math.min(vmax, Math.sqrt(vc * vc + 2 * 6.2 * k * tr.ds)); }
+    for (let k = 2; k < 60; k += 3) { const q = tr.at(i0 + k), hump = Math.max(0, 2 * q.y - tr.at(i0 + k - 4).y - tr.at(i0 + k + 4).y) / 64, vc = Math.sqrt(Math.min(a / Math.max(Math.abs(q.k), 0.0012), 17 / Math.max(hump, 0.001))); vmax = Math.min(vmax, Math.sqrt(vc * vc + 2 * 6.2 * k * tr.ds)); }
     inp.gas = car.speed < vmax - 0.5 ? 1 : car.speed < vmax + 0.8 ? 0.35 : 0;
     inp.brake = car.speed > vmax + 1.5 ? clamp((car.speed - vmax) / 5, 0.2, 1) : 0;
     inp.hand = 0; inp.boost = car.boost > 0.35 && vmax > car.spec.top * 0.98 && skill > 0.93 ? 1 : 0;

@@ -1,20 +1,20 @@
 // コース（中心線・幅・バンク・ガードレール）。描画ライブラリに依存しない純粋なデータ。
-import { clamp, lerp, smooth } from './util.js';
+import { clamp, lerp, noise, smooth } from './util.js';
 
 // [x, z, 標高, 種別]  種別は次の点までの区間に適用
-//   town=港町 coast=海沿い shed=洞門 bridge=橋 field=ひまわり畑 touge=峠 summit=山頂 sakura=桜並木
+//   shore=湖畔 forest=針葉樹林 shed=スノーシェッド bridge=鉄橋 meadow=雪原 pass=峠 summit=山頂 birch=白樺林
 const P = [
-  [-250, 520, 4, 'town'], [-120, 536, 4, 'town'], [20, 540, 4, 'town'], [200, 522, 4.5, 'town'],
-  [350, 480, 6, 'coast'], [470, 410, 11, 'coast'], [530, 300, 16, 'shed'], [600, 190, 19, 'shed'],
-  [640, 70, 22, 'coast'], [700, -30, 22, 'bridge'], [745, -160, 23, 'bridge'], [730, -290, 21, 'coast'],
-  [640, -400, 21, 'field'], [500, -440, 25, 'field'], [370, -400, 34, 'touge'],
-  [310, -300, 45, 'touge'], [370, -200, 56, 'touge'], [360, -100, 67, 'touge'], [270, -75, 76, 'touge'],
-  [215, -160, 85, 'touge'], [190, -270, 95, 'touge'], [120, -345, 104, 'touge'], [35, -300, 112, 'touge'],
-  [30, -190, 120, 'touge'], [60, -80, 128, 'summit'], [20, 20, 133, 'summit'], [-90, 40, 134, 'summit'],
-  [-170, -40, 129, 'touge'], [-190, -160, 119, 'touge'], [-250, -270, 108, 'touge'], [-370, -300, 96, 'touge'],
-  [-460, -230, 84, 'touge'], [-450, -120, 73, 'touge'], [-360, -50, 62, 'touge'], [-340, 50, 51, 'sakura'],
-  [-420, 130, 41, 'sakura'], [-530, 180, 31, 'sakura'], [-590, 280, 21, 'sakura'], [-550, 400, 11, 'coast'],
-  [-410, 485, 5.5, 'coast'],
+  [-250, 520, 2.2, 'shore'], [-120, 536, 1.9, 'shore'], [20, 540, 1.9, 'shore'], [200, 522, 2.4, 'shore'],
+  [350, 480, 5, 'forest'], [470, 410, 10, 'forest'], [530, 300, 16, 'shed'], [600, 190, 19, 'shed'],
+  [640, 70, 22, 'forest'], [700, -30, 22, 'bridge'], [745, -160, 23, 'bridge'], [730, -290, 21, 'forest'],
+  [640, -400, 21, 'meadow'], [500, -440, 25, 'meadow'], [370, -400, 34, 'pass'],
+  [310, -300, 45, 'pass'], [370, -200, 56, 'pass'], [360, -100, 67, 'pass'], [270, -75, 76, 'pass'],
+  [215, -160, 85, 'pass'], [190, -270, 95, 'pass'], [120, -345, 104, 'pass'], [35, -300, 112, 'pass'],
+  [30, -190, 120, 'pass'], [60, -80, 128, 'summit'], [20, 20, 133, 'summit'], [-90, 40, 134, 'summit'],
+  [-170, -40, 129, 'pass'], [-190, -160, 119, 'pass'], [-250, -270, 108, 'pass'], [-370, -300, 96, 'pass'],
+  [-460, -230, 84, 'pass'], [-450, -120, 73, 'pass'], [-360, -50, 62, 'pass'], [-340, 50, 51, 'birch'],
+  [-420, 130, 41, 'birch'], [-530, 180, 31, 'birch'], [-590, 280, 21, 'birch'], [-550, 400, 11, 'forest'],
+  [-410, 485, 5, 'forest'],
 ];
 export const STEP = 2;
 
@@ -60,6 +60,9 @@ export function buildTrack() {
     const y = S.map((_, i) => { let v = 0; for (let k = -12; k <= 12; k++) v += at(i + k).y; return v / 25; });
     S.forEach((q, i) => (q.y = y[i]));
   }
+  // 圧雪路の細かなうねりと、踏めば飛べるクレスト
+  const crest = [[330, 1.25], [1840, 1.6], [1965, 1.35], [4080, 1.3], [4330, 1.5], [4760, 1.1]];
+  for (const q of S) { q.y += 0.05 * noise(q.s * 0.17, 3); for (const [c, h] of crest) q.y += h * Math.exp(-(((q.s - c) / 13.5) ** 2)); }
   S.forEach((q, i) => {
     const a = at(i - 1), b = at(i + 1), l = Math.hypot(b.x - a.x, b.z - a.z);
     q.tx = (b.x - a.x) / l; q.tz = (b.z - a.z) / l;   // 進行方向
@@ -72,8 +75,8 @@ export function buildTrack() {
   const sm = (f, r) => S.map((_, i) => { let v = 0; for (let k = -r; k <= r; k++) v += f(at(i + k)); return v / (2 * r + 1); });
   const k2 = sm((q) => q.k, 6);
   S.forEach((q, i) => { q.k = k2[i]; });
-  const bank = sm((q) => clamp(-q.k * 5.5, -0.085, 0.085) * (q.type === 'town' ? 0.3 : 1), 10);
-  const hw = sm((q) => (q.type === 'town' ? 6 : q.type === 'touge' ? 4.9 : 5.3) + clamp((Math.abs(q.k) - 0.012) * 55, 0, 1.3), 14);
+  const bank = sm((q) => clamp(-q.k * 5.5, -0.085, 0.085) * (q.type === 'shore' ? 0.3 : 1), 10);
+  const hw = sm((q) => (q.type === 'shore' ? 6 : q.type === 'pass' ? 5 : 5.4) + clamp((Math.abs(q.k) - 0.012) * 55, 0, 1.3), 14);
   S.forEach((q, i) => { q.bank = bank[i]; q.hw = hw[i]; });   // bank: 左へ1m行くごとの上昇量
 
   // 近傍検索用グリッド
@@ -136,6 +139,6 @@ export function buildTrack() {
       yaw: Math.atan2(lerp(a.tx, b.tx, t), lerp(a.tz, b.tz, t)), pitch: (b.y - a.y) / ds, i, q: a };
   }
   // 区間ラベル
-  const zones = { town: '港町', coast: '海岸通り', shed: '洞門', bridge: '夕凪大橋', field: 'ひまわり台', touge: '峠道', summit: '天狗山 山頂', sakura: '桜坂' };
+  const zones = { shore: '湖畔', forest: '針葉樹の森', shed: 'スノーシェッド', bridge: '鉄橋', meadow: '雪原', pass: '峠', summit: '山頂', birch: '白樺の森' };
   return { S, N, ds, length, at, nearest, inside, distAll, pose, zones, raw: P, startS: 0, smooth };
 }

@@ -1,7 +1,7 @@
 {
-  "name": "yunagi-drive",
+  "name": "setsurei-rally",
   "version": "1.0.0",
-  "description": "夕凪ドライブ — ブラウザで遊べるマルチプレイ対応ドライブゲーム",
+  "description": "雪嶺ラリー — ブラウザで遊べるマルチプレイ対応ドライブゲーム",
   "type": "module",
   "private": true,
   "scripts": {

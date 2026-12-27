@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>雪嶺ラリー</title>
+<meta name="claude:search" content="雪嶺ラリーは、夕暮れの雪山を走るブラウザの3Dラリーゲームです。オレンジ色の箱型ラリーカーでP4から前車を追い抜いてP1を目指します。12の描画技術を走行中に1つずつON/OFFでき、同じ部屋の人とリアルタイムに走れます。Snow rally, driving, racing, multiplayer, three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1a2136">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+</head>
+<body class="title">
+<main id="stage"><canvas id="c" aria-label="ゲーム画面"></canvas>
+  <div id="labels"></div>
+
+  <section id="hud" aria-hidden="true">
+    <div class="pos"><b id="pos">P4</b><span class="bar"><i id="prog"></i><em id="dots"></em></span><small id="lap"></small></div>
+    <button class="spd" id="spd" title="mph / km/h を切り替え"><b id="kmh">0</b><small id="unit">mph</small><span class="bar"><i id="boost"></i></span></button>
+    <div id="cap"><b></b><span></span></div>
+    <div id="count"></div>
+    <div id="drift"><b></b><span></span></div>
+    <div id="toast" role="status"></div>
+    <div id="fps"></div>
+  </section>
+
+  <section id="menu">
+    <div class="lead">
+      <h1>雪嶺ラリー</h1>
+      <p>夕暮れの雪山を1周、5キロ。P4から前の3台を抜く。</p>
+      <nav>
+        <button id="bRace" class="go">レースを始める</button>
+        <button id="bNet">友だちと走る</button>
+        <button id="bFree">ひとりで流す</button>
+        <button id="bDemo">12ステップ・デモを見る</button>
+      </nav>
+      <div id="netp" hidden>
+        <label for="nm">名前</label><input id="nm" maxlength="12" autocomplete="off" placeholder="ドライバー">
+        <label for="rm">部屋の合言葉（半角英数）</label><input id="rm" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例 yuki7">
+        <div class="row"><button id="bJoin" class="go">この部屋で走る</button><button id="bCopy">招待リンクをコピー</button></div>
+        <p id="nst" role="status"></p>
+      </div>
+    </div>
+    <div class="garage">
+      <div class="car"><button id="cPrev" aria-label="前の車">‹</button><div><b id="cName"></b><span id="cKind"></span></div><button id="cNext" aria-label="次の車">›</button></div>
+      <p id="cDesc"></p>
+      <dl id="cStat"></dl>
+      <div class="sw" id="cCol" role="group" aria-label="車の色"></div>
+      <div class="seg" id="sTime" role="group" aria-label="時間帯"></div>
+      <div class="seg" id="sQ" role="group" aria-label="画質"></div>
+    </div>
+  </section>
+
+  <section id="pause" hidden>
+    <h2>一時停止</h2>
+    <nav><button id="pGo" class="go">走行に戻る</button><button id="pRe">最初からやり直す</button><button id="pRaceNet" hidden>全員でレースを始める</button><button id="pFx">描画技術の切り替え</button><button id="pTitle">タイトルへ戻る</button></nav>
+    <label>効果音 <input id="vFx" type="range" min="0" max="1" step="0.05"></label><label>音楽 <input id="vMu" type="range" min="0" max="1" step="0.05"></label>
+    <dl class="keys"><dt>W A S D / 矢印</dt><dd>運転</dd><dt>Space</dt><dd>サイドブレーキ</dd><dt>Shift</dt><dd>ブースト</dd><dt>R</dt><dd>道に戻る（長押しでやり直し）</dd><dt>C</dt><dd>カメラ</dd><dt>T</dt><dd>描画技術パネル</dd><dt>H</dt><dd>表示を隠す（録画用）</dd><dt>V</dt><dd>縦画面 9:16</dd><dt>M</dt><dd>消音</dd></dl>
+  </section>
+
+  <aside id="fx" hidden><header><b>描画技術</b><span id="fxn"></span><button id="fxX" aria-label="閉じる">×</button></header><div id="fxl"></div><div class="row"><button id="fxAll">すべてON</button><button id="fxNone">すべてOFF</button></div></aside>
+
+  <section id="touch"><div id="tSteer"><i></i></div><button id="tHand">ドリフト</button><button id="tBoost">ブースト</button><button id="tBrake">ブレーキ</button><button id="tGas">アクセル</button></section>
+  <button id="bMenu" aria-label="一時停止"><i></i><i></i></button>
+  <div id="load"><b>雪嶺ラリー</b><span id="lt">雪山を準備しています</span><div><i id="lb"></i></div></div>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

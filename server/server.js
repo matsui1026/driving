@@ -34,6 +34,6 @@ export function start(port = 0, host = '0.0.0.0') {
   return new Promise((ok) => http.listen(port, host, () => ok({ port: http.address().port, close: () => { clearInterval(beat); wss.clients.forEach((c) => c.terminate()); http.close(); } })));
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const s = await start(+process.env.PORT || 8080); console.log(`夕凪ドライブ: http://localhost:${s.port}`);
+  const s = await start(+process.env.PORT || 8080); console.log(`雪嶺ラリー: http://localhost:${s.port}`);
   for (const l of Object.values(networkInterfaces()).flat()) if (l.family === 'IPv4' && !l.internal) console.log(`  同じ Wi-Fi の人はこちら: http://${l.address}:${s.port}`);
 }

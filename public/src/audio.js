@@ -1,6 +1,6 @@
 // 音はすべて合成。エンジンは「爆発パルス列」を焼いたループを回転数で再生する。
 import { clamp, lerp, rng } from './util.js';
-const ENG = { nagi: { cyl: 4, uneven: 0.06, res: [95, 260, 610], hi: 8200, rough: 0.35 }, ushio: { cyl: 4, uneven: 0.34, res: [80, 190, 430], hi: 7200, rough: 0.55 }, mame: { cyl: 3, uneven: 0.05, res: [140, 380, 900], hi: 7600, rough: 0.5 }, ikazuchi: { cyl: 8, uneven: 0.1, res: [110, 330, 820], hi: 8800, rough: 0.3 } };
+const ENG = { shimo: { cyl: 4, uneven: 0.06, res: [95, 260, 610], hi: 8200, rough: 0.35 }, kita: { cyl: 4, uneven: 0.34, res: [80, 190, 430], hi: 7200, rough: 0.55 }, mame: { cyl: 3, uneven: 0.05, res: [140, 380, 900], hi: 7600, rough: 0.5 }, ikazuchi: { cyl: 8, uneven: 0.1, res: [110, 330, 820], hi: 8800, rough: 0.3 } };
 
 function engineLoop(ctx, e, rpm) {
   const sr = ctx.sampleRate, cycles = 10, fire = rpm / 60 * e.cyl / 2, len = Math.round(sr / (rpm / 120) * cycles), b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0), r = rng(e.cyl * 91 + rpm), n = cycles * e.cyl;
@@ -34,18 +34,19 @@ export class Sound {
       this.rev = c.createConvolver(); this.rev.buffer = ir; this.send = c.createGain(); this.send.gain.value = 0; this.car = c.createGain(); this.car.connect(this.fx); this.car.connect(this.send).connect(this.rev).connect(this.fx);
       const nb = (this.nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate)), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const layer = (type, f, q) => { const s = c.createBufferSource(); s.buffer = nb; s.loop = true; const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(this.car); s.start(0, Math.random()); return { b, g }; };
-      this.wind = layer('bandpass', 500, 0.5); this.road = layer('lowpass', 180, 0.4); this.dirt = layer('bandpass', 700, 0.6); this.skid = layer('bandpass', 1050, 7); this.skid2 = layer('bandpass', 1650, 9); this.waves = layer('lowpass', 420, 0.3); this.boost = layer('bandpass', 2400, 1.2);
+      this.wind = layer('bandpass', 500, 0.5); this.road = layer('lowpass', 180, 0.4); this.dirt = layer('bandpass', 700, 0.6); this.skid = layer('bandpass', 1050, 7); this.skid2 = layer('bandpass', 1650, 9); this.bankN = layer('lowpass', 900, 0.4); this.boost = layer('bandpass', 2400, 1.2);
       this.setVol(); this.radio();
     }
     this.ctx.resume(); if (this.id !== id) { this.eng?.stop(); this.eng = new Engine(this.ctx, id, this.car); this.id = id; }
   }
   setVol(fx = this.vol.fx, music = this.vol.music) { this.vol = { fx, music }; if (this.ctx) { this.fx.gain.value = fx * 0.9; this.music.gain.value = music * 0.55; } }
-  update(car, shed, sea, night, active) {
-    if (!this.ctx || !this.eng) return; const c = this.ctx.currentTime, S = (p, v, t = 0.06) => p.setTargetAtTime(v, c, t), v = car.speed, sl = Math.max(...car.wheels.map((w) => (w.on && (w.surf === 0 || w.surf === 4) ? w.slip : 0))), dirt = car.wheels.some((w) => w.on && w.surf > 0 && w.surf < 4), on = active ? 1 : 0;
+  update(car, shed, active) {
+    if (!this.ctx || !this.eng) return; const c = this.ctx.currentTime, S = (p, v, t = 0.06) => p.setTargetAtTime(v, c, t), v = car.speed, W = car.wheels, sl = Math.max(...W.map((w) => (w.on ? w.slip : 0))), ice = W.some((w) => w.on && w.surf === 2), deep = W.some((w) => w.on && (w.surf === 1 || w.surf === 3)), on = active ? 1 : 0;
     this.eng.set(car.rpm, clamp(car.input.gas * (car.shift > 0 ? 0.25 : 1), 0, 1), 0.5 * on);
-    S(this.wind.g.gain, Math.min(0.32, (v / 62) ** 2 * 0.34) * on); S(this.wind.b.frequency, 350 + v * 13); S(this.road.g.gain, Math.min(0.4, v / 90) * (car.air ? 0 : 1) * on); S(this.dirt.g.gain, dirt ? Math.min(0.42, v / 45) * on : 0);
-    const k = clamp((sl - 0.16) * 1.3, 0, 1) * on * Math.min(1, v / 9); S(this.skid.g.gain, k * 0.5, 0.05); S(this.skid2.g.gain, k * k * 0.34, 0.05); S(this.skid.b.frequency, 880 + v * 7 - Math.abs(car.beta) * 160); S(this.skid2.b.frequency, 1420 + v * 10);
-    S(this.waves.g.gain, sea * 0.16 * (0.6 + 0.4 * Math.sin(c * 0.7)), 0.4); S(this.boost.g.gain, car.boosting ? 0.16 * on : 0); S(this.boost.b.frequency, 1500 + v * 25); S(this.send.gain, shed ? 0.6 : 0.03, 0.12);
+    S(this.wind.g.gain, Math.min(0.3, (v / 62) ** 2 * 0.32) * on); S(this.wind.b.frequency, 350 + v * 13); S(this.road.g.gain, Math.min(0.5, v / 70) * (car.air ? 0 : 1) * on); S(this.road.b.frequency, 150 + v * 5);
+    // 雪は「ザーッ」と削れ、氷だけが鋭く鳴く
+    const k = clamp((sl - 0.1) * 1.3, 0, 1) * on * Math.min(1, v / 9); S(this.dirt.g.gain, (deep ? Math.min(0.5, v / 40) : 0.1 * Math.min(1, v / 20)) * on + k * 0.42); S(this.dirt.b.frequency, 620 + v * 16 + k * 500); S(this.bankN.g.gain, (car.bank || 0) * Math.min(0.8, v / 25) * on, 0.03);
+    S(this.skid.g.gain, ice ? k * 0.3 : 0, 0.05); S(this.skid2.g.gain, ice ? k * k * 0.22 : 0, 0.05); S(this.boost.g.gain, car.boosting ? 0.16 * on : 0); S(this.boost.b.frequency, 1500 + v * 25); S(this.send.gain, shed ? 0.6 : 0.05, 0.12);
   }
   /** 近くの車のエンジン音（最大3台） */
   remote(list, X) {
@@ -56,7 +57,7 @@ export class Sound {
   burst({ f = 300, q = 0.7, t = 0.2, v = 0.4, type = 'lowpass', to } = {}) { if (!this.ctx) return; const c = this.ctx, s = c.createBufferSource(); s.buffer = this.nb; const b = c.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(f, c.currentTime); if (to) b.frequency.exponentialRampToValueAtTime(to, c.currentTime + t); b.Q.value = q; const g = c.createGain(); g.gain.setValueAtTime(v, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t); s.connect(b).connect(g).connect(this.car); s.start(0, Math.random()); s.stop(c.currentTime + t + 0.05); }
   tone(f, t = 0.15, v = 0.2, type = 'sine', at = 0) { if (!this.ctx) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(), n = c.currentTime + at; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(v, n + 0.008); g.gain.exponentialRampToValueAtTime(0.001, n + t); o.connect(g).connect(this.fx); o.start(n); o.stop(n + t + 0.05); }
   hit(i) { this.burst({ f: 240 + i * 30, t: 0.14 + i * 0.02, v: Math.min(0.9, 0.12 + i * 0.09) }); if (i > 2) this.burst({ type: 'bandpass', f: 2600, q: 1.5, t: 0.22, v: Math.min(0.4, i * 0.04) }); }
-  shift() { if (this.id === 'ushio' || this.id === 'nagi') this.burst({ type: 'bandpass', f: 3400, to: 900, q: 1.1, t: 0.2, v: 0.12 }); }
+  shift() { if (this.id === 'kita' || this.id === 'shimo') this.burst({ type: 'bandpass', f: 3400, to: 900, q: 1.1, t: 0.2, v: 0.12 }); }
   horn(id = 0) { for (const f of id === 2 ? [520, 622] : id === 3 ? [392, 494, 587] : [415, 523]) this.tone(f, 0.38, 0.11, 'sawtooth'); }
   chime(n = 0) { [0, 4, 7, 12].slice(0, 2 + n).forEach((s, i) => this.tone(587 * 2 ** (s / 12), 0.32, 0.13, 'triangle', i * 0.075)); }
   /** ラジオ: 夕方向けのゆるいループを自動演奏 */

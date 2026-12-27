@@ -41,7 +41,7 @@ const BUMP = `vec2 t1 = texture2D(uNm, vWp.xz * .031).rg - .5, t2 = texture2D(uN
 const SSS = `vec3 L = (viewMatrix * vec4(uDir, 0.)).xyz, Vv = normalize(vViewPosition); float nl = dot(normal, L), wrap = max((nl + .55) / 1.55, 0.) - max(nl, 0.);
  float back = pow(max(dot(-Vv, L), 0.), 2.5) * (.25 + .75 * pow(1. - max(dot(normal, Vv), 0.), 2.)); float lum = mix(1., .16, uNight);
  outgoingLight += snowA * fxSss * lum * (vec3(.36, .55, .95) * wrap * .34 + uSunC * (back * .95 + wrap * .2)) * diffuseColor.rgb;
- vec2 gc = floor(vWp.xz * 26.); float gl = step(.9925, h21(gc + floor(dot(Vv, vec3(3., 5., 7.)) * 14.))) * exp(-length(vViewPosition) * .05);
+ vec2 gc = floor(vWp.xz * 26.); float gl = smoothstep(.992, .998, fract(h21(gc) + dot(Vv, vec3(3., 5., 7.)) * (1.5 + 3. * h21(gc + 91.)))) * smoothstep(.5, .15, length(fract(vWp.xz * 26.) - .5)) * 1.6 * exp(-length(vViewPosition) * .05);
  outgoingLight += snowA * fxRough * fxNoise * gl * uSunC * 1.6 * lum * max(nl + .15, 0.);`;
 const SNOWCOL = `float a = fb(vWp.xz * .045), b = fb(vWp.xz * .5 + 3.), f = vn(vWp.xz * 6.5); vec3 s = mix(vec3(.74, .81, .92), vec3(.965, .965, .97), smoothstep(.18, .72, a * .6 + b * .5)); s *= .93 + .07 * f + .05 * b;`;
 

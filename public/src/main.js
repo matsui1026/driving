@@ -50,7 +50,7 @@ const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), up = new THREE.V
 function makeMe() { const s = CARS[cfg.car], col = s.colors[cfg.color % s.colors.length]; me?.dispose(); me = new Racer(s, col, true, 26); me.ap = new Autopilot(me.v, { skill: 1.0 }); }
 function clearBots() { bots.forEach((b) => b.dispose()); bots = []; }
 const BOT = [[1, 3, 7], [0, 2, 14], [3, 4, 3]];
-function makeBots() { clearBots(); BOT.forEach(([c, k, no], i) => { const spec = CARS[c], b = new Racer(spec, spec.colors[k], false, no); b.ap = new Autopilot(b.v, { skill: 0.9, lane: (i - 1) * 0.9 }); b.base = [0.86, 0.9, 0.93][i]; bots.push(b); }); }
+function makeBots() { clearBots(); BOT.forEach(([c, k, no], i) => { const spec = CARS[c], b = new Racer(spec, spec.colors[k], false, no); b.ap = new Autopilot(b.v, { skill: 0.9, lane: (i - 1) * 0.9 }); b.base = [0.84, 0.87, 0.9][i]; bots.push(b); }); }
 
 // ---------- モード ----------
 function resetScore() { Object.assign(G.score, { chain: 0, time: 0, mult: 1, idle: 9 }); }
@@ -119,17 +119,18 @@ const pick = (d) => { cfg.car = (cfg.car + d + CARS.length) % CARS.length; cfg.c
 $('cPrev').onclick = () => pick(-1); $('cNext').onclick = () => pick(1); $('bRace').onclick = () => startRace(); $('bFree').onclick = startFree; $('bDemo').onclick = () => startRace(true); $('bNet').onclick = () => { $('netp').hidden = !$('netp').hidden; if (!$('netp').hidden) $('nm').focus(); };
 $('nm').value = cfg.name; $('rm').value = cleanRoom(location.hash.startsWith('#r-') ? location.hash.slice(3) : cfg.room); if (location.hash.startsWith('#r-')) $('netp').hidden = false;
 const roomIn = () => { cfg.name = cleanName($('nm').value); cfg.room = cleanRoom($('rm').value) || Math.random().toString(36).slice(2, 7); $('nm').value = cfg.name; $('rm').value = cfg.room; try { history.replaceState(null, '', '#r-' + cfg.room); } catch { /* 埋め込み先によっては不可 */ } save(); };
-$('bJoin').onclick = async () => { roomIn(); startFree(); toast('部屋につないでいます…'); const ok = await net.connect(cfg.room); if (!ok && G.mode === 'free' && !net.t) toast('通信できない環境です。ひとりで走れます', 5); else if (ok) toast(`部屋「${cfg.room}」に入りました。仲間が来たら Enter でレース`, 5); };
+$('bJoin').onclick = async () => { roomIn(); startFree(); toast('部屋につないでいます…'); const ok = await net.connect(cfg.room); if (!ok && G.mode === 'free' && !net.t) toast('通信できない環境です。ひとりで走れます', 5); else if (ok) toast(`部屋「${cfg.room}」に入りました。仲間が来たら${touch ? '一時停止画面から' : ' Enter で'}レース`, 5); };
 $('bCopy').onclick = async () => { roomIn(); const inClaude = !!globalThis.claude?.use, t = inClaude ? `雪嶺ラリーで走ろう。合言葉は「${cfg.room}」` : location.href; try { await navigator.clipboard.writeText(t); $('nst').textContent = 'コピーしました'; } catch { $('nst').textContent = t; } };
 $('pGo').onclick = () => pause(false); $('pRe').onclick = () => { pause(false); restart(); }; $('pTitle').onclick = () => { sound.pause(false); toTitle(); }; $('pFx').onclick = () => { pause(false); $('fx').hidden = false; }; $('pRaceNet').onclick = () => { pause(false); proposeRace(); }; $('bMenu').onclick = () => pause(true);
 $('vFx').value = cfg.fx; $('vMu').value = cfg.music; for (const i of ['vFx', 'vMu']) $(i).oninput = () => { cfg.fx = +$('vFx').value; cfg.music = +$('vMu').value; sound.setVol(cfg.fx, cfg.music); save(); }; $('spd').onclick = () => { cfg.unit = cfg.unit === 'mph' ? 'km/h' : 'mph'; save(); };
 input.on = (k) => {
   if (k === 'pause') return pause(); if (G.mode === 'title' || G.paused) return;
-  if (G.mode === 'demo' && ['ArrowUp', 'KeyW', 'Enter'].includes(k)) { if (G.demo) { G.demo = null; G.mode = 'race'; setEffects(P.on); syncFx(); toast('運転を代わりました'); } return; }
+  if (G.mode === 'demo' && ['ArrowUp', 'KeyW', 'Enter', 'tap'].includes(k)) { if (G.race?.state === 'done') { setEffects(P.on); syncFx(); return startRace(); } if (G.demo) { G.demo = null; G.mode = 'race'; setEffects(P.on); syncFx(); toast('運転を代わりました'); } return; }
   if (k === 'KeyT') $('fx').hidden = !$('fx').hidden; else if (k === 'KeyC') { G.cam = (G.cam + 1) % 3; camInit = true; } else if (k === 'KeyH') body.classList.toggle('clean'); else if (k === 'KeyV') body.classList.toggle('tall'); else if (k === 'KeyM') { const m = sound.vol.fx + sound.vol.music > 0; m ? sound.setVol(0, 0) : sound.setVol(cfg.fx || 0.8, cfg.music); toast(m ? '消音' : '音を出します'); }
   else if (k === 'Enter' && net.peers.size && (!G.race || G.race.state === 'done')) proposeRace(); else if (k === 'Enter' && G.race?.state === 'done') restart(); else if (k === 'KeyG') { emote[0]++; emote[1] = (emote[1] + 1) % EMO.length; toast(EMO[emote[1]]); } else if (k === 'KeyF') sound.horn(cfg.car);
   const e = EFFECTS[['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'].indexOf(k)]; if (e) toggle(e.id);
 };
+canvas.addEventListener('pointerdown', () => { if (G.mode === 'demo') input.on('tap'); else if (touch && G.race?.state === 'done') input.on('Enter'); });
 const EMO = ['お先に', 'ナイスラン', 'ごめん', 'もう一本']; document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode !== 'title' && !net.t) pause(true); });
 
 // ---------- 走行 ----------
@@ -139,7 +140,7 @@ function drive(dt) {
   if (G.demo || G.auto || R?.state === 'done') { me.ap.skill = 0.95; if (R?.state === 'done' && !G.demo) me.ap.skill = 0.7; me.ap.update(dt, bots.map((b) => b.v)); if (G.demo) { const h = bots.find((b, n) => G.demo.t < [13, 27, 42][n] && b.prog > me.prog && b.prog - me.prog < 9); if (h && v.speed > h.v.speed - 1) { i.gas = 0.1; v.boost = Math.min(v.boost, 0.19); } i.boost = v.boost > 0.2 && Math.abs(track.at(v.road + 25).k) < 0.008 ? 1 : 0; } if (me.ap.stuck > 2.5) { respawn(); me.ap.stuck = 0; } }
   else { input.read(dt, v.speed); i.steer = input.steer; i.gas = input.gas; i.brake = input.brake; i.hand = input.hand; i.boost = input.boost; }
   v.frozen = !!locked; if (locked) { i.hand = 1; i.boost = 0; }
-  bots.forEach((b, n) => { const gap = b.prog - me.prog; b.ap.skill = clamp(b.base - clamp(gap / 420, -0.05, 0.13) + (G.demo ? -0.07 : 0), 0.62, 1.0); b.ap.update(dt, [me.v, ...bots.filter((x) => x !== b).map((x) => x.v)]); b.v.input.boost = 0; let cap = (gap > 25 ? 44 : gap > 0 ? 48 : 53) + n * 1.2;
+  bots.forEach((b, n) => { const gap = b.prog - me.prog; b.ap.skill = clamp(b.base - clamp(gap / 420, -0.05, 0.13) + (G.demo ? -0.07 : 0), 0.62, 1.0); b.ap.update(dt, [me.v, ...bots.filter((x) => x !== b).map((x) => x.v)]); b.v.input.boost = 0; let cap = (gap > 25 ? 42 : gap > 0 ? 47 : 52) + n * 1.2;
     if (G.demo) { const held = G.demo.t < [13, 27, 42][n], want = 9 + n * 9; b.ap.skill = held ? 1.03 : 0.72; cap = held ? me.v.speed + clamp((want - gap) * 0.7, -5, 14) : Math.max(17, me.v.speed * 0.8); if (held && gap < want && b.v.input.brake < 0.3) b.v.input.boost = b.v.boost > 0.05 ? 1 : 0; } // デモは P4 から順に抜く
     if (b.v.speed > cap) { b.v.input.gas = 0; b.v.input.boost = 0; } b.v.frozen = !!locked; if (b.ap.stuck > 2.5) { b.v.placeOnTrack(b.v.s, 0); b.ls = b.v.s; b.ap.stuck = 0; } });
 }
@@ -164,10 +165,10 @@ const lakeFar = (v) => v.wheels.every((w) => w.surf !== 2) && v.speed < 6;
 function rules(dt) {
   const R = G.race, now = performance.now();
   if (R?.state === 'count') { const left = R.net ? (R.atMs - Date.now()) / 1000 : R.len - (R.at += dt), n = Math.ceil(left); if (left > 0) { if (n <= 3 && G.mode !== 'demo') { if (R.n !== n) { R.n = n; sound.tone(440, 0.18, 0.2); } count(String(n)); } } else { R.state = 'run'; R.start = now; count('GO'); sound.tone(880, 0.5, 0.22); setTimeout(() => count(''), 900); if (G.mode === 'demo') count(''); } }
-  if (R?.state === 'run') { for (const b of bots) if (!b.time && b.prog >= L * R.laps) b.time = now - R.start; if (me.prog >= L * R.laps) { R.time = Math.round(now - R.start); R.state = 'done'; const p = standings().findIndex((x) => x.me) + 1; caption(p === 1 ? 'FINISH' : `FINISH  P${p}`, `${fmtTime(R.time)}　${R.net ? 'Enter でもう一度' : p === 1 ? '優勝。Enter でもう一度' : 'Enter で再挑戦'}`, 9); sound.chime(2); const id = CARS[cfg.car].id; if (!G.best[id] || R.time < G.best[id]) { G.best[id] = R.time; store.set('best', G.best); } } }
+  if (R?.state === 'run') { for (const b of bots) if (!b.time && b.prog >= L * R.laps) b.time = now - R.start; if (me.prog >= L * R.laps) { R.time = Math.round(now - R.start); R.state = 'done'; const p = standings().findIndex((x) => x.me) + 1; caption(p === 1 ? 'FINISH' : `FINISH  P${p}`, `${fmtTime(R.time)}　${!R.net && p === 1 ? '優勝。' : ''}${touch ? '画面にふれて' : 'Enter で'}もう一度`, 9); sound.chime(2); const id = CARS[cfg.car].id; if (!G.best[id] || R.time < G.best[id]) { G.best[id] = R.time; store.set('best', G.best); } } }
   if (R?.net && R.state === 'done' && (R.after = (R.after || 0) + dt) > 12) { G.race = null; G.prog = me.prog; }
   if (!R && G.mode === 'free') { const lap = Math.floor(me.prog / L), was = Math.floor(G.prog / L); if (lap > was) { if (G.lapValid) { const t = now - G.lapStart, id = CARS[cfg.car].id, b = G.best[id]; caption(fmtTime(t), !b || t < b ? '自己ベスト' : `ベストまで +${((t - b) / 1000).toFixed(2)}秒`, 3.5); sound.chime(!b || t < b ? 2 : 0); if (!b || t < b) { G.best[id] = t; store.set('best', G.best); } } G.lapValid = true; G.lapStart = now; } else if (lap < was) G.lapValid = false; G.prog = Math.max(me.prog, lap < was ? -1e9 : G.prog); if (lap < was) G.prog = me.prog; }
-  if (G.demo && R?.state === 'run') { const D = G.demo; D.t += dt; const n = Math.floor((D.t - 2.6) / 3.7); if (n > D.i && n < 12) { D.i = n; const e = EFFECTS[n]; want[e.id] = true; syncFx(); caption(e.name, e.sub, 2.9); sound.tone(660 + n * 30, 0.2, 0.05, 'triangle'); } else if (n >= 13 && !D.end) { D.end = true; caption('12 / 12', 'Enter で運転を代わる', 7); } }
+  if (G.demo && R?.state === 'run') { const D = G.demo; D.t += dt; const n = Math.floor((D.t - 2.6) / 3.7); if (n > D.i && n < 12) { D.i = n; const e = EFFECTS[n]; want[e.id] = true; syncFx(); caption(e.name, e.sub, 2.9); sound.tone(660 + n * 30, 0.2, 0.05, 'triangle'); } else if (n >= 13 && !D.end) { D.end = true; caption('12 / 12', touch ? '画面にふれると運転を代わる' : 'Enter で運転を代わる', 7); } }
   if (G.r > 0 && input.down('KeyR')) { G.r += dt; if (G.r > 0.8) { G.r = -1; restart(); } } else if (G.r > 0) { G.r = 0; if (G.race?.state !== 'count') respawn(); } else G.r = input.down('KeyR') ? (G.r < 0 ? -1 : 0.001) : 0;
   if (G.safe > 0) G.safe -= dt;
 }

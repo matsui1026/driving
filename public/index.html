@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#1a2136">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
 </head>
@@ -37,7 +38,7 @@
       <div id="netp" hidden>
         <label for="nm">名前</label><input id="nm" maxlength="12" autocomplete="off" placeholder="ドライバー">
         <label for="rm">部屋の合言葉（半角英数）</label><input id="rm" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例 yuki7">
-        <div class="row"><button id="bJoin" class="go">この部屋で走る</button><button id="bCopy">招待リンクをコピー</button></div>
+        <div class="row"><button id="bJoin" class="go">この部屋で走る</button><button id="bCopy">招待をコピー</button><claude-share hidden><button>ゲームを共有</button></claude-share></div>
         <p id="nst" role="status"></p>
       </div>
     </div>

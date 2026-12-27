@@ -5,8 +5,8 @@
 <title>雪嶺ラリー</title>
 <meta name="claude:search" content="雪嶺ラリーは、夕暮れの雪山を走るブラウザの3Dラリーゲームです。オレンジ色の箱型ラリーカーでP4から前車を追い抜いてP1を目指します。12の描画技術を走行中に1つずつON/OFFでき、同じ部屋の人とリアルタイムに走れます。Snow rally, driving, racing, multiplayer, three.js.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#1a2136">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,600;1,700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<meta name="theme-color" content="#eef2f4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=BIZ+UDPGothic:wght@400;700&family=Barlow+Condensed:ital,wght@0,600;1,700&display=swap">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
@@ -26,44 +26,52 @@
   </section>
 
   <section id="menu">
-    <div class="lead">
-      <h1>雪嶺ラリー</h1>
-      <p>夕暮れの雪山を1周、5キロ。P4から前の3台を抜く。</p>
-      <nav>
-        <button id="bRace" class="go">レースを始める</button>
-        <button id="bNet">友だちと走る</button>
-        <button id="bFree">ひとりで流す</button>
-        <button id="bDemo">12ステップ・デモを見る</button>
+    <header class="brand"><h1>雪嶺ラリー</h1><i class="stripe"></i></header>
+    <div class="opts"><button id="sTime"></button><button id="sQ"></button></div>
+    <div class="car">
+      <button id="cPrev" aria-label="前の車"><svg viewBox="0 0 24 40" aria-hidden="true"><path d="M18 4L6 20l12 16"/></svg></button>
+      <div class="plate"><b id="cName"></b><span id="cKind"></span><div class="sw" id="cCol" role="group" aria-label="車の色"></div></div>
+      <button id="cNext" aria-label="次の車"><svg viewBox="0 0 24 40" aria-hidden="true"><path d="M6 4l12 16L6 36"/></svg></button>
+    </div>
+    <div class="sheet" id="book">
+      <nav id="nav">
+        <button id="bRace" class="rb"><span class="cell"><svg class="tl" viewBox="0 0 64 56" aria-hidden="true"><path d="M32 50V37c0-9-15-7-15-17 0-7 6-9 15-9"/><path class="a" d="M31 4l11 7-11 7z"/><path class="g" d="M46 48V22M52 48V22"/><circle cx="32" cy="50" r="4"/></svg></span><span class="tx"><b>レース</b><small>1周5km。前の3台を抜く</small></span></button>
+        <button id="bNet" class="rb"><span class="cell"><svg class="tl" viewBox="0 0 64 56" aria-hidden="true"><path d="M14 50V40c0-10 18-8 18-20v-6M50 50V40c0-10-18-8-18-20"/><path class="a" d="M25 15l7-12 7 12z"/><circle cx="14" cy="50" r="4"/><circle cx="50" cy="50" r="4"/></svg></span><span class="tx"><b>友だちと走る</b><small>同じ合言葉で合流</small></span></button>
+        <button id="bFree" class="rb"><span class="cell"><svg class="tl" viewBox="0 0 64 56" aria-hidden="true"><path d="M12 50V30C12 8 52 6 52 26c0 17-29 17-29 3 0-9 15-10 15-1"/><path class="a" d="M31 28h14l-7 11z"/><circle cx="12" cy="50" r="4"/></svg></span><span class="tx"><b>ひとりで流す</b><small>凍った湖にも降りられる</small></span></button>
+        <button id="bDemo" class="rb"><span class="cell"><svg class="tl" viewBox="0 0 64 56" aria-hidden="true"><path d="M8 50h10V40h10V30h10V20h8"/><path class="a" d="M45 12l13 8-13 8z"/><circle cx="8" cy="50" r="4"/></svg></span><span class="tx"><b>12ステップ・デモ</b><small>描画技術を1つずつ重ねる</small></span></button>
       </nav>
       <div id="netp" hidden>
-        <label for="nm">名前</label><input id="nm" maxlength="12" autocomplete="off" placeholder="ドライバー">
-        <label for="rm">部屋の合言葉（半角英数）</label><input id="rm" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例 yuki7">
-        <div class="row"><button id="bJoin" class="go">この部屋で走る</button><button id="bCopy">招待をコピー</button><claude-share hidden><button>ゲームを共有</button></claude-share></div>
+        <div class="fld"><label for="nm">名前</label><input id="nm" maxlength="12" autocomplete="off" placeholder="ドライバー"></div>
+        <div class="fld"><label for="rm">合言葉</label><input id="rm" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="半角英数　例 yuki7"></div>
+        <button id="bJoin" class="go">この部屋で走る</button>
+        <div class="row"><button id="bCopy">招待をコピー</button><claude-share hidden><button>ゲームを共有</button></claude-share><button id="bBack">戻る</button></div>
         <p id="nst" role="status"></p>
       </div>
     </div>
-    <div class="garage">
-      <div class="car"><button id="cPrev" aria-label="前の車">‹</button><div><b id="cName"></b><span id="cKind"></span></div><button id="cNext" aria-label="次の車">›</button></div>
-      <p id="cDesc"></p>
-      <dl id="cStat"></dl>
-      <div class="sw" id="cCol" role="group" aria-label="車の色"></div>
-      <div class="seg" id="sTime" role="group" aria-label="時間帯"></div>
-      <div class="seg" id="sQ" role="group" aria-label="画質"></div>
-    </div>
   </section>
 
-  <section id="pause" hidden>
-    <h2>一時停止</h2>
-    <nav><button id="pGo" class="go">走行に戻る</button><button id="pRe">最初からやり直す</button><button id="pRaceNet" hidden>全員でレースを始める</button><button id="pFx">描画技術の切り替え</button><button id="pTitle">タイトルへ戻る</button></nav>
-    <label>効果音 <input id="vFx" type="range" min="0" max="1" step="0.05"></label><label>音楽 <input id="vMu" type="range" min="0" max="1" step="0.05"></label>
+  <section id="pause" hidden><div class="sheet">
+    <h2>停車中</h2>
+    <button id="pGo" class="go">走行に戻る</button>
+    <nav><button id="pRe">最初からやり直す</button><button id="pRaceNet" hidden>全員でレースを始める</button><button id="pFx">描画技術を切り替える</button><button id="pTitle">タイトルへ戻る</button></nav>
+    <div class="vol"><label for="vFx">効果音</label><input id="vFx" type="range" min="0" max="1" step="0.05"><label for="vMu">音楽</label><input id="vMu" type="range" min="0" max="1" step="0.05"></div>
     <dl class="keys"><dt>W A S D / 矢印</dt><dd>運転</dd><dt>Space</dt><dd>サイドブレーキ</dd><dt>Shift</dt><dd>ブースト</dd><dt>R</dt><dd>道に戻る（長押しでやり直し）</dd><dt>C</dt><dd>カメラ</dd><dt>T</dt><dd>描画技術パネル</dd><dt>H</dt><dd>表示を隠す（録画用）</dd><dt>V</dt><dd>縦画面 9:16</dd><dt>M</dt><dd>消音</dd></dl>
-  </section>
+  </div></section>
 
-  <aside id="fx" hidden><header><b>描画技術</b><span id="fxn"></span><button id="fxX" aria-label="閉じる">×</button></header><div id="fxl"></div><div class="row"><button id="fxAll">すべてON</button><button id="fxNone">すべてOFF</button></div></aside>
+  <aside id="fx" class="sheet" hidden><header><b>描画技術</b><span id="fxn"></span><button id="fxX" aria-label="閉じる"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17"/></svg></button></header><div id="fxl"></div><div class="row"><button id="fxAll">すべてON</button><button id="fxNone">すべてOFF</button></div></aside>
 
-  <section id="touch"><div id="tSteer"><i></i></div><button id="tHand">ドリフト</button><button id="tBoost">ブースト</button><button id="tBrake">ブレーキ</button><button id="tGas">アクセル</button></section>
+  <section id="touch"><div id="tSteer"><i></i></div><button id="tHand">ドリフト</button><button id="tBoost">ブースト</button><button id="tBrake" class="ped" aria-label="ブレーキ"></button><button id="tGas" class="ped" aria-label="アクセル"></button></section>
   <button id="bMenu" aria-label="一時停止"><i></i><i></i></button>
-  <div id="load"><b>雪嶺ラリー</b><span id="lt">雪山を準備しています</span><div><i id="lb"></i></div></div>
+
+  <div id="load">
+    <svg id="lmap" viewBox="-70 -60 1140 850" aria-hidden="true">
+      <defs><path id="course" pathLength="1" d="M745 15C738 14 730 13 722 12C714 10 706 9 698 8C690 7 682 6 674 6C666 5 658 4 650 4C642 3 635 2 627 2C619 1 611 1 603 1C595 0 587 0 579 0C571 -0 563 -0 555 0C547 0 539 1 531 1C523 1 515 2 507 2C499 3 491 3 483 4C475 5 467 6 459 6C451 7 443 8 436 9C428 11 420 12 412 13C404 15 396 16 388 18C381 20 373 21 365 23C357 25 350 27 342 29C334 32 327 34 319 37C312 39 304 42 297 45C289 48 282 51 275 55C268 58 260 61 253 65C246 69 239 73 233 77C226 81 219 86 213 91C208 97 202 103 198 109C193 116 189 123 186 130C182 137 179 145 176 152C173 159 169 166 166 173C162 180 158 187 153 194C149 201 144 207 140 214C135 220 131 227 126 233C122 240 118 247 114 254C110 261 107 268 104 276C101 283 99 291 97 298C95 306 93 314 91 322C88 329 86 337 83 344C80 352 76 359 73 366C69 373 64 379 60 386C55 393 51 399 46 406C42 413 38 420 35 427C31 434 28 441 25 449C22 456 18 463 16 471C13 478 10 486 8 493C6 501 4 509 2 516C1 524 0 532 0 540C-0 548 -0 556 0 564C1 572 1 580 3 588C4 596 6 604 9 611C11 619 15 626 18 633C22 640 26 647 31 654C35 660 40 667 45 673C50 679 56 684 62 690C68 695 74 700 81 704C88 708 95 712 102 715C109 719 117 721 124 724C132 726 140 728 148 730C155 731 163 732 171 733C179 733 187 733 195 733C203 732 211 731 219 730C227 728 234 726 242 724C250 721 257 718 264 714C271 711 278 706 284 701C290 696 296 691 301 684C306 678 311 672 315 665C319 658 323 651 324 643C326 636 327 627 325 620C323 612 317 606 313 599C308 593 302 587 297 581C293 574 287 568 284 561C281 554 280 545 279 538C278 530 278 522 278 514C279 506 280 497 283 490C286 483 291 477 297 472C304 467 312 464 319 462C327 460 335 458 343 458C350 459 359 461 365 466C371 470 375 478 379 484C384 491 387 499 390 506C393 513 397 520 399 528C402 536 403 543 404 551C406 559 406 567 408 575C409 583 410 591 413 598C416 606 420 613 424 619C428 626 433 633 438 639C443 645 448 652 455 656C461 660 469 663 477 662C485 662 493 659 500 655C507 652 514 648 520 642C526 637 531 631 535 624C538 617 539 608 540 601C540 593 540 585 539 577C539 569 538 561 537 553C536 545 534 537 532 529C530 522 527 515 524 507C521 500 518 492 516 484C514 477 514 469 514 461C514 453 516 445 518 437C520 429 522 422 525 415C529 407 533 400 538 394C544 389 551 384 558 381C565 377 573 375 580 374C588 372 596 371 604 371C612 372 620 372 628 375C635 378 642 382 648 387C655 392 660 398 665 404C670 410 675 416 679 423C683 430 687 437 690 445C692 452 693 460 694 468C694 476 694 484 695 492C696 500 696 508 698 516C700 524 703 531 706 539C708 546 711 554 714 561C718 568 721 576 725 582C729 589 734 596 740 601C745 607 752 611 759 615C766 619 774 622 781 624C789 626 797 628 805 629C813 630 821 631 829 630C836 629 844 626 852 623C859 620 866 616 872 611C878 606 885 601 890 595C895 589 900 582 903 575C906 568 907 560 907 552C908 544 907 536 906 528C905 520 903 512 900 505C897 497 893 490 887 485C882 479 875 475 868 471C861 467 853 464 847 459C841 455 834 450 829 444C824 437 821 430 818 422C815 415 813 407 812 399C811 391 810 383 811 375C812 368 815 360 819 353C823 347 830 341 835 335C841 330 847 325 854 320C860 316 866 311 873 306C880 302 887 299 895 296C902 293 910 291 917 288C925 286 933 283 940 280C947 276 953 271 959 266C965 260 970 254 975 248C980 242 985 235 988 228C992 221 996 214 997 206C999 198 1000 190 1000 182C1000 174 998 166 996 159C994 151 992 143 988 136C985 129 981 122 977 115C973 108 968 102 962 96C956 91 950 86 944 81C937 77 930 72 923 69C916 65 909 61 902 58C895 54 888 51 880 48C873 45 865 41 858 39C850 36 843 34 835 32C827 30 820 28 812 26C804 25 796 24 788 22C780 21 772 20 765 18C757 17 753 16 745 15"/><mask id="ran" maskUnits="userSpaceOnUse" x="-70" y="-60" width="1140" height="850"><use id="lrev" href="#course" fill="none" stroke="#fff" stroke-width="60" stroke-dasharray="0 2"/></mask></defs>
+      <use href="#course" class="bed"/><use href="#course" class="stake"/>
+      <g mask="url(#ran)"><use href="#course" class="lane"/><use href="#course" class="rut"/><use href="#course" class="mid"/></g>
+      <g id="lcar"><path class="sh" d="M-15-26h36v60h-36z"/><path class="tire" d="M-17-20h6v13h-6zM11-20h6v13h-6zM-17 13h6v13h-6zM11 13h6v13h-6z"/><path class="bd" d="M-13-28q13-5 26 0v56h-26z"/><path class="gl" d="M-10-9h20l-2 9h-16zM-9 19h18l1 5h-20z"/><path class="bd" d="M-18 27h36v7h-36z"/></g>
+    </svg>
+    <div class="lb"><b class="logo">雪嶺ラリー</b><i class="stripe"></i><span id="lt">コースを下見しています</span></div>
+  </div>
 </main>
 <script type="module" src="./src/main.js"></script>
 </body>

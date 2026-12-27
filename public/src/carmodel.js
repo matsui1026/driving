@@ -20,7 +20,7 @@ const DEF = {
     top: [[0.36, 1.02], [0.4, 1.7], [0.7, 1.76], [1.1, 1.73], [1.24, 1.66], [1.58, 1.0]], roof: [0.38, 1.14], bp: [0.34, 0.5], gw: 0.69, rw: 0.6, head: [0.52, 0.72, 0.2, 0.18], tail: [0.62, 0.52, 0.14, 0.16], bed: 1 },
 };
 // 自車だけは alpha=0 で描き、モーションブラーの対象から外す
-const DIRT = `float hy = vL.y, n = fb(vL.xz * 2.6 + vL.y * 3.), m = fb(vec2(vL.z * 7. + vL.x * 6., vL.y * 9. + vL.x * 2.)); float dm = smoothstep(.86, .28, hy + (n - .45) * .62) * .8 + smoothstep(-1.1, -2.1, vL.z + (n - .5) * .8) * smoothstep(1.2, .5, hy) * .32; dm = clamp(dm * (.35 + 1.1 * m), 0., .92) * fxNoise; float up = smoothstep(.7, .95, vLn.y) * smoothstep(.52, .7, n + .12) * .7 * fxNoise; diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.34, .31, .29), vec3(.74, .77, .82), smoothstep(.35, .75, m * .8 + n * .3)), dm); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .95), up); dirtA = max(dm, up);`;
+const DIRT = `float hy = vL.y, n = fb(vL.xz * 2.6 + vL.y * 3.), m = fb(vec2(vL.z * 7. + vL.x * 6., vL.y * 9. + vL.x * 2.)); float dm = rstep(.86, .28, hy + (n - .45) * .62) * .8 + rstep(-1.1, -2.1, vL.z + (n - .5) * .8) * rstep(1.2, .5, hy) * .32; dm = clamp(dm * (.35 + 1.1 * m), 0., .92) * fxNoise; float up = smoothstep(.7, .95, vLn.y) * smoothstep(.52, .7, n + .12) * .7 * fxNoise; diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.34, .31, .29), vec3(.74, .77, .82), smoothstep(.35, .75, m * .8 + n * .3)), dm); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .95), up); dirtA = max(dm, up);`;
 const dress = (m, masked, dirt) => {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { fxNoise: FX.noise, fxNormal: FX.normal, fxRough: FX.rough, uNm: { value: normalTexture() } });

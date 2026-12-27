@@ -1,6 +1,7 @@
 // 雪煙・雪の塊・火花・降雪・小屋の煙・タイヤ痕
 import * as THREE from 'three';
 import { FX } from './effects.js';
+import { SAFE } from './env.js';
 const tex = (f, s = 64) => { const c = document.createElement('canvas'); c.width = c.height = s; f(c.getContext('2d'), s); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
 class Particles {
@@ -43,10 +44,10 @@ export class Effects {
     env.onChange.push((t) => this.sm.material.uniforms.k.value.set(t.hemi).multiplyScalar(t.night ? 0.05 : 0.2)); this.sm.frustumCulled = false; this.sm.renderOrder = 5; scene.add(this.sm); this.si = 0; this.last = new Map();
     // 降雪: カメラの周りを折り返す箱。相対速度の向きへ伸びて、速いほど筋になる
     const n = 1500, sg = new THREE.InstancedBufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3)); sg.setIndex([0, 1, 2, 1, 3, 2]); const o = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) o[i] = Math.random(); sg.setAttribute('o', new THREE.InstancedBufferAttribute(o, 4)); this.fallU = { uT: { value: 0 }, uV: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uK: { value: new THREE.Color() }, uA: FX.particles, uAsp: { value: 1 }, uPx: { value: 0.002 } };
-    this.fall = new THREE.Mesh(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.fallU, vertexShader: `attribute vec4 o; uniform vec3 uV, uC; uniform float uT, uAsp, uPx; varying float vA; varying vec2 vQ;
+    this.fall = new THREE.Mesh(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.fallU, vertexShader: `${SAFE} attribute vec4 o; uniform vec3 uV, uC; uniform float uT, uAsp, uPx; varying float vA; varying vec2 vQ;
       void main(){ vec3 B = vec3(38., 20., 38.), w = vec3(sin(uT * .7 + o.w * 40.) * .5 + 1.1, -1.5 - o.w * 1.3, cos(uT * .6 + o.w * 30.) * .5); vec3 p = mod(o.xyz * B + w * uT * vec3(.6, 1., .6) - uC, B) - B * .5; vec3 W = uC + p, tr = (w - uV) * .017; vec4 a = projectionMatrix * viewMatrix * vec4(W, 1.), b = projectionMatrix * viewMatrix * vec4(W + tr, 1.);
         if (a.w < .5 || b.w < .5) { gl_Position = vec4(2., 2., 2., 1.); return; } vec2 s0 = a.xy / a.w, s1 = b.xy / b.w, d = (s1 - s0) * vec2(uAsp, 1.); float l = length(d); vec2 t = l > 1e-5 ? d / l : vec2(0., 1.), nn = vec2(-t.y, t.x); float r = max((.011 + .014 * o.w) / a.w * 2., uPx); vec2 q = mix(-t * r, d + t * r, position.y) + nn * position.x * r;
-        gl_Position = vec4((s0 + q / vec2(uAsp, 1.)) * a.w, a.z, a.w); vQ = vec2(position.x, position.y * 2. - 1.); vA = smoothstep(.8, 3., a.w) * smoothstep(20., 11., length(p)) * mix(1., .4, smoothstep(.02, .2, l)); }`, fragmentShader: 'varying float vA; varying vec2 vQ; uniform vec3 uK; uniform float uA; void main(){ float a = smoothstep(1., .2, abs(vQ.x)) * smoothstep(1., .55, abs(vQ.y)); gl_FragColor = vec4(uK, a * vA * uA * .85); }' }));
+        gl_Position = vec4((s0 + q / vec2(uAsp, 1.)) * a.w, a.z, a.w); vQ = vec2(position.x, position.y * 2. - 1.); vA = smoothstep(.8, 3., a.w) * rstep(20., 11., length(p)) * mix(1., .4, smoothstep(.02, .2, l)); }`, fragmentShader: SAFE + 'varying float vA; varying vec2 vQ; uniform vec3 uK; uniform float uA; void main(){ float a = rstep(1., .2, abs(vQ.x)) * rstep(1., .55, abs(vQ.y)); gl_FragColor = vec4(uK, a * vA * uA * .85); }' }));
     env.onChange.push((t) => this.fallU.uK.value.set(t.sun).lerp(new THREE.Color('#dfe8ff'), 0.6).multiplyScalar(t.night ? 0.5 : 1.35)); this.fall.frustumCulled = false; this.fall.renderOrder = 21; scene.add(this.fall); this.hideInReflection = [this.fall, this.smoke.m, this.clods.m, this.sparks.m];
   }
   setScale(h, fov, aspect) { const k = h / (2 * Math.tan(fov * Math.PI / 360)); for (const p of [this.smoke, this.sparks, this.clods]) p.m.material.uniforms.k.value = k; this.fallU.uAsp.value = aspect; this.fallU.uPx.value = 1.4 / h; }

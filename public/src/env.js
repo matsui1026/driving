@@ -17,22 +17,30 @@ THREE.ShaderChunk.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; v
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
  { float fd = length(vFogV), fg = floor(fogFar / 10.0), fa = fogFar - fg * 10.0;
    vec3 fs = (viewMatrix * vec4(normalize(vec3(sin(fa), 0.16, cos(fa))), 0.0)).xyz;
-   float g = pow(max(dot(vFogV / max(fd, .001), fs), 0.0), 6.0) * fg * 0.1;
+   float g = max(dot(vFogV / max(fd, .001), fs), 0.0); g = g * g * g; g = g * g * fg * 0.1;
    vec3 fc = mix(fogColor, vec3(1.18, .74, .44), g * .7);
-   gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, clamp(1.0 - exp(-pow(fd * fogNear, 1.3)), 0.0, .9)); }
+   gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, clamp(1.0 - exp(-pow(max(fd * fogNear, 1e-4), 1.3)), 0.0, .9)); }
 #endif`;
 
-export const NOISE = `
+// iPhone（Metal）では 0 や負の数のべき乗が不正値になるため、必ずこの関数を通す
+export const SAFE = `
+float sq(float x){ return x * x; }
+float rstep(float hi, float lo, float x){ return 1. - smoothstep(lo, hi, x); }
+float pw(float x, float y){ return pow(max(x, 1e-4), y); }
+vec3 fin(vec3 c, vec3 alt){ uvec3 b = floatBitsToUint(c) & uvec3(0x7f800000u); return any(equal(b, uvec3(0x7f800000u))) ? alt : c; }`;
+THREE.ShaderChunk.tonemapping_fragment = `{ uvec3 fb_ = floatBitsToUint(gl_FragColor.rgb) & uvec3(0x7f800000u); if (any(equal(fb_, uvec3(0x7f800000u)))) gl_FragColor.rgb = diffuseColor.rgb * .5; }\n${THREE.ShaderChunk.tonemapping_fragment}`;
+
+export const NOISE = `${SAFE}
 float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
 float fb(vec2 p){ return vn(p)*.5 + vn(p*2.03+7.1)*.25 + vn(p*4.1+3.7)*.125 + vn(p*8.3)*.0625; }`;
 const SKY = `uniform vec3 uTop, uMid, uHor, uSun, uCloud, uFlat, uDir; uniform float uNight, uCloudAmt, uTime, uSky;
 ${NOISE}
 vec3 skyBase(vec3 d){ float h = max(d.y, 0.); float s = max(dot(d, uDir), 0.); vec2 a = normalize(d.xz + 1e-4), b = normalize(uDir.xz); float side = dot(a, b) * .5 + .5;
- vec3 hor = mix(mix(uMid, uHor, .25), uHor, pow(side, 1.6)); vec3 k = mix(hor, uMid, smoothstep(0., .2, h)); k = mix(k, uTop, smoothstep(.1, .7, h));
- return k + uSun * (pow(s, 5.) * .13 + pow(s, 48.) * .55) * (1. - uNight * .85); }
+ vec3 hor = mix(mix(uMid, uHor, .25), uHor, pw(side, 1.6)); vec3 k = mix(hor, uMid, smoothstep(0., .2, h)); k = mix(k, uTop, smoothstep(.1, .7, h));
+ return k + uSun * (sq(sq(s)) * s * .13 + pw(s, 48.) * .55) * (1. - uNight * .85); }
 vec3 aurora(vec3 d){ if (d.y < .06) return vec3(0.); vec3 a = vec3(0.); vec2 q = d.xz / (d.y + .22);
- for (int i = 0; i < 3; i++) { float f = float(i); float w = q.y * (.55 + f * .2) + sin(q.x * .8 + uTime * .1 + f * 2.) * .7 + (fb(q * .8 + uTime * .02 + f * 5.) - .5) * 2.; float b = exp(-pow((fract(w * .35 + f * .33) - .5) * 5.5, 2.)); float r = .55 + .45 * vn(vec2(q.x * 9. + w * 2., uTime * .5 + f)); a += mix(vec3(.08, .95, .5), vec3(.45, .2, .9), smoothstep(.2, .85, d.y + f * .12)) * b * r * .42; }
+ for (int i = 0; i < 3; i++) { float f = float(i); float w = q.y * (.55 + f * .2) + sin(q.x * .8 + uTime * .1 + f * 2.) * .7 + (fb(q * .8 + uTime * .02 + f * 5.) - .5) * 2.; float b = exp(-sq((fract(w * .35 + f * .33) - .5) * 5.5)); float r = .55 + .45 * vn(vec2(q.x * 9. + w * 2., uTime * .5 + f)); a += mix(vec3(.08, .95, .5), vec3(.45, .2, .9), smoothstep(.2, .85, d.y + f * .12)) * b * r * .42; }
  return a * smoothstep(.06, .28, d.y); }`;
 
 export function createEnv(scene, renderer) {
@@ -46,11 +54,11 @@ export function createEnv(scene, renderer) {
       if (d.y > 0.) {
         vec2 q = d.xz / (d.y + .16); float w = uTime * .004, n = fb(q * vec2(.8, 1.5) + w) + .5 * fb(q * vec2(2.2, 4.6) - w * 1.5 + 9.);
         float m = smoothstep(1.02 - uCloudAmt * .55, 1.18 - uCloudAmt * .3, n + .12) * smoothstep(.015, .16, d.y);
-        vec3 cl = mix(uCloud, uSun * 1.2, clamp(pow(max(s, 0.), 4.), 0., 1.)) * (.75 + .4 * vn(q * 3.)); k = mix(k, cl, m * .8);
-        if (uNight > .5) { k += aurora(d); vec2 sp = vec2(atan(d.x, d.z) * 150., d.y * 190.), g = floor(sp), so = fract(sp) - .5 - (vec2(h21(g + 5.), h21(g + 9.)) - .5) * .6; k += step(.985, h21(g)) * smoothstep(.13, .02, length(so * vec2(sqrt(max(.05, 1. - d.y * d.y)), 1.))) * 2.2 * (1. - m) * smoothstep(.05, .3, d.y) * (.7 + .5 * sin(uTime * 2. + h21(g + 3.) * 40.)); }
+        vec3 cl = mix(uCloud, uSun * 1.2, clamp(sq(sq(max(s, 0.))), 0., 1.)) * (.75 + .4 * vn(q * 3.)); k = mix(k, cl, m * .8);
+        if (uNight > .5) { k += aurora(d); vec2 sp = vec2(atan(d.x, d.z) * 150., d.y * 190.), g = floor(sp), so = fract(sp) - .5 - (vec2(h21(g + 5.), h21(g + 9.)) - .5) * .6; k += step(.985, h21(g)) * rstep(.13, .02, length(so * vec2(sqrt(max(.05, 1. - d.y * d.y)), 1.))) * 2.2 * (1. - m) * smoothstep(.05, .3, d.y) * (.7 + .5 * sin(uTime * 2. + h21(g + 3.) * 40.)); }
       }
       k = mix(k, uSun * mix(16., 2.4, uNight), smoothstep(.99955, .99978, s) * step(0., d.y));
-      gl_FragColor = vec4(mix(uFlat, k, uSky), 1.); }`,
+      gl_FragColor = vec4(mix(uFlat, fin(k, uMid), uSky), 1.); }`,
   }));
   sky.frustumCulled = false; sky.renderOrder = 10; scene.add(sky);   // 不透明物の後に描いて塗りを節約
 
@@ -63,7 +71,7 @@ export function createEnv(scene, renderer) {
   es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { ...U, uSky: { value: 1 } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec3 vD; ${SKY} void main(){ vec3 d = normalize(vD); vec3 k = skyBase(vec3(d.x, abs(d.y), d.z)); if (uNight > .5) k += aurora(vec3(d.x, abs(d.y), d.z)); float ridge = .04 + fb(vec2(atan(d.x, d.z) * 3., 1.)) * .3;
-      k = mix(k, uMid * .32, smoothstep(ridge, ridge - .06, d.y) * step(0., d.y)); if (d.y < 0.) k = mix(uMid, vec3(.8, .85, 1.) * uMid, .5) * .75; k += uSun * pow(max(dot(d, uDir), 0.), 160.) * 9. * (1. - uNight * .8); gl_FragColor = vec4(k, 1.); }` })));
+      k = mix(k, uMid * .32, (1. - smoothstep(ridge - .06, ridge, d.y)) * step(0., d.y)); if (d.y < 0.) k = mix(uMid, vec3(.8, .85, 1.) * uMid, .5) * .75; k += uSun * pw(dot(d, uDir), 160.) * 9. * (1. - uNight * .8); gl_FragColor = vec4(fin(k, uMid), 1.); }` })));
   let rt = null; const T0 = new THREE.Color(), env = {
     U, sun, hemi, time: 'dusk', T: TIMES.dusk, onChange: [], R,
     set(name) {

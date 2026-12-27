@@ -7,14 +7,13 @@ export const PLAZA = { x0: -160, x1: 150, z0: 548, z1: 645, y: 3.95 };
 const V = CELLS + 1;
 
 export function buildTerrain(track) {
-  const H = new Float32Array(V * V), RD = new Float32Array(V * V);
+  const H = new Float32Array(V * V), E = new Float32Array(V * V).fill(99);
   const pts = track.S.filter((_, i) => i % 16 === 0);
   const near = {};
   for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
     const x = i * CELL - HALF, z = j * CELL - HALF, id = j * V + i;
-    if (x < -960 || x > 960 || z < -760 || z > 800) { H[id] = -16; RD[id] = 999; continue; }
+    if (x < -960 || x > 960 || z < -760 || z > 800) { H[id] = -16; continue; }
     const { d, q } = track.distAll(x, z);
-    RD[id] = d;
     let w = 0, y = 0;
     for (const p of pts) { const dd = (p.x - x) ** 2 + (p.z - z) ** 2 + 60, k = 1 / (dd * Math.sqrt(dd)); w += k; y += k * p.y; }
     y /= w;
@@ -34,6 +33,8 @@ export function buildTerrain(track) {
     h = Math.max(h, -16);
     // 道路にすり付け
     const r = d < 60 ? track.nearest(x, z, -1, near) : null;
+    if (r) E[id] = Math.abs(r.d) - r.hw;
+    if (px === 0 && pz === 0) E[id] = -2;
     if (r && track.at(r.i).type !== 'bridge') {
       const e = Math.abs(r.d) - r.hw;
       h = e < 5 ? r.y - 0.4 : lerp(r.y - 0.4, h, smooth(5, 34, e));
@@ -161,5 +162,5 @@ export function buildTerrain(track) {
     trees.push({ t, x, z, y: h - 0.25, s: sc, rot: a * 40, tint: R() });
     if (e < 45) addCollider({ x, z, r: 0.38 * sc, y0: h - 2, y1: h + 6 });
   }
-  return { H, RD, V, grid, height, trees, houses, poles, ramps, colliders, collidersNear, addCollider, box, slope };
+  return { H, E, V, grid, height, trees, houses, poles, ramps, colliders, collidersNear, addCollider, box, slope };
 }
